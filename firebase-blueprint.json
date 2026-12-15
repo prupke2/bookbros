@@ -1,0 +1,207 @@
+{
+  "entities": {
+    "Club": {
+      "title": "Club",
+      "description": "A book club identified by a shareable URL club_id.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "currentBookId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "currentBookId", "createdAt"]
+    },
+    "Book": {
+      "title": "Book",
+      "description": "A book saved to a club's reading list, storing Google Books metadata, average rating, and member feedback.",
+      "type": "object",
+      "properties": {
+        "clubId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "googleBookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "nominatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "genre": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "rating": {
+          "type": "number"
+        },
+        "ratingCount": {
+          "type": "integer"
+        },
+        "memberFeedback": {
+          "type": "array"
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "pageCount": {
+          "type": "integer"
+        },
+        "publishedDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "publisher": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "authorGender": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "countryOfOrigin": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "isCurrent": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "recordedAtMs": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "clubId",
+        "googleBookId",
+        "nominatedBy",
+        "title",
+        "author",
+        "genre",
+        "rating",
+        "ratingCount",
+        "memberFeedback",
+        "coverUrl",
+        "description",
+        "pageCount",
+        "publishedDate",
+        "language",
+        "publisher",
+        "authorGender",
+        "countryOfOrigin",
+        "isCurrent",
+        "createdAt"
+      ]
+    },
+    "Rating": {
+      "title": "Rating",
+      "description": "An individual member's 0-10 (0.5 step) rating and feedback for a club book.",
+      "type": "object",
+      "properties": {
+        "clubId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "memberName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "score": {
+          "type": "number"
+        },
+        "feedback": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "clubId",
+        "bookId",
+        "memberName",
+        "score",
+        "feedback",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/clubs/{clubId}": {
+      "schema": {
+        "$ref": "#/entities/Club"
+      },
+      "description": "Shared book club workspace keyed by URL club_id."
+    },
+    "/clubs/{clubId}/books/{bookId}": {
+      "schema": {
+        "$ref": "#/entities/Book"
+      },
+      "description": "Books read or currently being read by the club."
+    },
+    "/clubs/{clubId}/ratings/{ratingId}": {
+      "schema": {
+        "$ref": "#/entities/Rating"
+      },
+      "description": "Per-member ratings and feedback for books in the club."
+    }
+  }
+}

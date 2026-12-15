@@ -1,0 +1,216 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function clubExists(clubId) {
+      return exists(/databases/$(database)/documents/clubs/$(clubId));
+    }
+
+    function bookExists(clubId, bookId) {
+      return exists(/databases/$(database)/documents/clubs/$(clubId)/books/$(bookId));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidClub(data) {
+      return data.keys().hasAll(['id', 'name', 'currentBookId', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'name', 'currentBookId', 'createdAt']) &&
+        data.id is string &&
+        data.id.size() >= 2 &&
+        data.id.size() <= 64 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 100 &&
+        data.currentBookId is string &&
+        data.currentBookId.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFeedbackEntry(entry) {
+      return entry is map &&
+        entry.keys().hasAll(['memberName', 'score', 'feedback']) &&
+        entry.keys().hasOnly(['memberName', 'score', 'feedback']) &&
+        entry.memberName is string &&
+        entry.memberName.size() >= 1 &&
+        entry.memberName.size() <= 80 &&
+        entry.score is number &&
+        entry.score >= 0 &&
+        entry.score <= 10 &&
+        entry.feedback is string &&
+        entry.feedback.size() <= 1000;
+    }
+
+    function isValidBook(data) {
+      return data.keys().hasAll([
+          'clubId', 'googleBookId', 'nominatedBy', 'title', 'author',
+          'genre', 'rating', 'ratingCount', 'memberFeedback', 'coverUrl',
+          'description', 'pageCount', 'publishedDate', 'language',
+          'publisher', 'authorGender', 'countryOfOrigin', 'isCurrent', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'clubId', 'googleBookId', 'nominatedBy', 'title', 'author',
+          'genre', 'rating', 'ratingCount', 'memberFeedback', 'coverUrl',
+          'description', 'pageCount', 'publishedDate', 'language',
+          'publisher', 'authorGender', 'countryOfOrigin', 'isCurrent', 'createdAt',
+          'recordedAtMs'
+        ]) &&
+        isValidId(data.clubId) &&
+        data.clubId.size() <= 64 &&
+        data.googleBookId is string &&
+        data.googleBookId.size() >= 1 &&
+        data.googleBookId.size() <= 128 &&
+        data.nominatedBy is string &&
+        data.nominatedBy.size() >= 1 &&
+        data.nominatedBy.size() <= 80 &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 250 &&
+        data.author is string &&
+        data.author.size() >= 1 &&
+        data.author.size() <= 200 &&
+        data.genre is string &&
+        data.genre.size() <= 120 &&
+        data.rating is number &&
+        data.rating >= 0 &&
+        data.rating <= 10 &&
+        data.ratingCount is int &&
+        data.ratingCount >= 0 &&
+        data.ratingCount <= 1000 &&
+        data.memberFeedback is list &&
+        data.memberFeedback.size() <= 50 &&
+        (data.memberFeedback.size() == 0 || isValidFeedbackEntry(data.memberFeedback[0])) &&
+        data.coverUrl is string &&
+        data.coverUrl.size() <= 1000 &&
+        data.description is string &&
+        data.description.size() <= 5000 &&
+        data.pageCount is int &&
+        data.pageCount >= 0 &&
+        data.pageCount <= 20000 &&
+        data.publishedDate is string &&
+        data.publishedDate.size() <= 40 &&
+        data.language is string &&
+        data.language.size() <= 20 &&
+        data.publisher is string &&
+        data.publisher.size() <= 150 &&
+        data.authorGender is string &&
+        data.authorGender.size() <= 60 &&
+        data.countryOfOrigin is string &&
+        data.countryOfOrigin.size() <= 80 &&
+        data.isCurrent is bool &&
+        data.createdAt is timestamp &&
+        (!('recordedAtMs' in data) || (data.recordedAtMs is int && data.recordedAtMs >= 0));
+    }
+
+    function isValidRating(data) {
+      return data.keys().hasAll([
+          'clubId', 'bookId', 'memberName', 'score', 'feedback', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'clubId', 'bookId', 'memberName', 'score', 'feedback', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.clubId) &&
+        data.clubId.size() <= 64 &&
+        isValidId(data.bookId) &&
+        data.memberName is string &&
+        data.memberName.size() >= 1 &&
+        data.memberName.size() <= 80 &&
+        data.score is number &&
+        data.score >= 0 &&
+        data.score <= 10 &&
+        int(data.score * 2) == data.score * 2 &&
+        data.feedback is string &&
+        data.feedback.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /clubs/{clubId} {
+      // Capability-URL access: get allowed for valid clubId, never list all clubs
+      allow get: if isValidId(clubId) && clubId.size() <= 64;
+      allow list: if false;
+      allow create: if isValidId(clubId) &&
+        clubId.size() <= 64 &&
+        isValidClub(incoming()) &&
+        incoming().id == clubId &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(clubId) &&
+        clubId.size() <= 64 &&
+        isValidClub(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'currentBookId']);
+      allow delete: if false;
+
+      match /books/{bookId} {
+        allow get: if isValidId(clubId) && isValidId(bookId) && clubExists(clubId);
+        allow list: if isValidId(clubId) &&
+          resource.data.clubId == clubId &&
+          clubExists(clubId);
+        allow create: if isValidId(clubId) &&
+          isValidId(bookId) &&
+          isValidBook(incoming()) &&
+          incoming().clubId == clubId &&
+          incoming().createdAt == request.time &&
+          clubExists(clubId);
+        allow update: if isValidId(clubId) &&
+          isValidId(bookId) &&
+          isValidBook(incoming()) &&
+          incoming().clubId == existing().clubId &&
+          incoming().googleBookId == existing().googleBookId &&
+          incoming().nominatedBy == existing().nominatedBy &&
+          incoming().createdAt == existing().createdAt &&
+          clubExists(clubId) && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'ratingCount', 'memberFeedback']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['isCurrent']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['authorGender', 'countryOfOrigin', 'genre', 'language', 'publishedDate']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['recordedAtMs'])
+          );
+        allow delete: if isValidId(clubId) && isValidId(bookId) && clubExists(clubId);
+      }
+
+      match /ratings/{ratingId} {
+        allow get: if isValidId(clubId) && isValidId(ratingId) && clubExists(clubId);
+        allow list: if isValidId(clubId) &&
+          resource.data.clubId == clubId &&
+          clubExists(clubId);
+        allow create: if isValidId(clubId) &&
+          isValidId(ratingId) &&
+          isValidRating(incoming()) &&
+          incoming().clubId == clubId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          clubExists(clubId) &&
+          bookExists(clubId, incoming().bookId);
+        allow update: if isValidId(clubId) &&
+          isValidId(ratingId) &&
+          isValidRating(incoming()) &&
+          incoming().clubId == existing().clubId &&
+          incoming().bookId == existing().bookId &&
+          incoming().memberName == existing().memberName &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['score', 'feedback', 'updatedAt']) &&
+          clubExists(clubId);
+        allow delete: if isValidId(clubId) && isValidId(ratingId) && clubExists(clubId);
+      }
+    }
+  }
+}
