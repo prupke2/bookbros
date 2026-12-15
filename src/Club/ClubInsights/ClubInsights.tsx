@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AverageRating } from '../../Components/Components';
+import { AverageRating } from '../../components/Components';
 import Tooltip from '../../Tooltip/Tooltip';
 import {
   getLibraryMetadataInsights,

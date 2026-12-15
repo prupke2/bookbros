@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Book from './Book/Book';
-import { Empty, Logo } from '../Components/Components';
+import { Empty, Logo } from '../components/Components';
 import type { Book as BookType, Rating } from '../types';
 
 const BOOKS_PAGE_SIZE = 10;

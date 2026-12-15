@@ -1,6 +1,6 @@
 import React from 'react';
 import './List.scss';
-import { AverageRating } from '../../../Components/Components';
+import { AverageRating } from '../../../components/Components';
 import Tooltip from '../../../Tooltip/Tooltip';
 import type { BookRankingItem, UserRankingItem } from '../utils';
 

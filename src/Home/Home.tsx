@@ -5,7 +5,6 @@ import Books from '../Books/Books';
 import BookSearch from '../BookSearch/BookSearch';
 import Loading from '../Loading/Loading';
 import Club from '../Club/Club';
-import { Logo } from '../Components/Components';
 import { DEFAULT_CLUB_ID } from '../constants';
 import {
   createClub,
@@ -16,6 +15,7 @@ import {
   subscribeToClubUpdates,
 } from '../lib/clubService';
 import type { Book, Club as ClubType, Rating } from '../types';
+import { Logo } from '../components/Components';
 
 function readInitialClubId(): string {
   const urlParams = new URLSearchParams(window.location.search);

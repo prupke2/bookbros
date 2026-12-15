@@ -3,7 +3,7 @@ import '../Books.scss';
 import RatingForm from '../RatingForm/RatingForm';
 import Ratings from '../Ratings/Ratings';
 import BookMetadata from '../BookMetadata/BookMetadata';
-import { BookTitleAndAuthor } from '../../Components/Components';
+import { BookTitleAndAuthor } from '../../components/Components';
 import type { Book as BookType, Rating } from '../../types';
 
 interface BookProps {

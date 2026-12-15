@@ -1,6 +1,6 @@
 import React from 'react';
 import './UserBookList.scss';
-import { BookTitleAndAuthor } from '../../../Components/Components';
+import { BookTitleAndAuthor } from '../../../components/Components';
 import type { ScatterSeries } from '../utils';
 
 interface UserBookListProps {

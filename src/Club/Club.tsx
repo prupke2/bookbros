@@ -10,7 +10,7 @@ import {
 } from './Charts/utils';
 import ScatterPlotChart from './Charts/ScatterPlotChart/ScatterPlotChart';
 import List from './Charts/List/List';
-import { Empty, Logo } from '../Components/Components';
+import { Empty, Logo } from '../components/Components';
 import './Charts/UserBookList/UserBookList.scss';
 import ClubInsights from './ClubInsights/ClubInsights';
 import './Club.scss';
