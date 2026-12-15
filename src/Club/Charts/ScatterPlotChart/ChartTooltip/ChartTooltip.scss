@@ -3,7 +3,6 @@ aside.tooltip-wrapper {
 	width: 200px !important;
 	padding: 5px;
 	border-radius: 4px;
-	padding: 5px;
 	font-size: 0.8rem;
 	> div {
 		margin: 4px 0;
@@ -15,11 +14,11 @@ aside.tooltip-wrapper {
 }
 
 .tooltip-user {
-	font-variant: italic;
+	font-style: italic;
 }
 
 .tooltip-name {
-	font-variant: italic;
+	font-style: italic;
 }
 
 .highest-rated {

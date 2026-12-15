@@ -8,19 +8,16 @@
 	align-items: center;
 }
 
-
 .book-data-wrapper {
 	display: flex;
 	flex-direction: row-reverse;
 	flex-wrap: wrap;
 	width: 100vw;
 	margin: 10px auto;
-
 	.club-stats-summary {
 		flex-direction: column;
 		margin: 0 auto;
 	}
-
 	.club-stats-wrapper {
 		flex-direction: column;
 		margin: 20px auto;
@@ -29,18 +26,18 @@
 		border: 1px solid white;
 		border-radius: 8px;
 		justify-content: start;
-
 		.club-stat-books {
 			width: 44vw;
 			display: flex;
 			flex-direction: column;
 			align-items: center;
 			margin: 20px auto 30px;
-
 			.book-ratings-wrapper {
 				display: table;
 				table-layout: fixed;
 				width: 100%;
+				padding: 0 16px;
+				box-sizing: border-box;
 			}
 		}
 	}
@@ -49,13 +46,24 @@
 ul.same-line {
 	display: table-row;
 	height: 70px;
-
-  li.book-rating-wrapper {
-    display: table-cell;
+	li.book-title-wrapper {
+		display: table-cell;
+		text-align: left;
+		vertical-align: middle;
+		padding: 8px 12px 8px 0;
+		margin: 0;
+		.book-author-wrapper {
+			display: block;
+			padding-left: 0;
+			margin-top: 3px;
+		}
+	}
+	li.book-rating-wrapper {
+		display: table-cell;
 		padding: 0 10px;
 		text-align: right;
 		vertical-align: middle;
-  }
+	}
 }
 
 .small-text {
@@ -68,7 +76,6 @@ ul.same-line {
 	mix-blend-mode: hard-light;
 }
 
-
 .spotlight {
 	font-family: var(--font1);
 	font-size: 1.3rem;
@@ -80,7 +87,6 @@ ul.same-line {
 	color: white;
 	height: auto;
 	text-align: center;
-
 	p {
 		margin: 10px auto;
 	}
@@ -107,24 +113,44 @@ ul.same-line {
 			width: 90vw !important;
 			.club-stat-books {
 				width: 95%;
-
-			  .book-ratings-wrapper {
-					display: table;
-					table-layout: fixed;
+				.book-ratings-wrapper {
+					display: flex;
+					flex-direction: column;
 					width: 100%;
-
+					padding: 0 8px;
 					.book-rating-wrapper {
 						padding-left: 0;
 					}
-
 					ul.same-line {
-						padding-left: 0;
+						padding: 8px 0;
+						height: auto;
+						min-height: 70px;
 						display: flex;
 						flex-direction: row;
 						justify-content: space-between;
+						align-items: center;
+						gap: 12px;
+						li.book-title-wrapper {
+							display: flex;
+							flex-direction: column;
+							align-items: flex-start;
+							justify-content: center;
+							text-align: left;
+							flex: 1;
+							min-width: 0;
+							padding: 0;
+							margin: 0;
+						}
+						li.book-rating-wrapper {
+							display: flex;
+							align-items: center;
+							justify-content: flex-end;
+							flex-shrink: 0;
+							padding: 0;
+							margin: 0;
+						}
 					}
 				}
-
 			}
 		}
 	}

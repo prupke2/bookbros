@@ -13,7 +13,6 @@
 	overflow-y: hidden !important;
 	overflow-x: auto !important;
 	box-sizing: border-box;
-
 	.scatterplot-chart-canvas {
 		flex: 1 1 auto;
 		min-height: 0;
@@ -21,18 +20,12 @@
 		width: 95vw !important;
 		overflow-y: hidden !important;
 		height: 100% !important;
-
-		// > div {
-		// 	height: 100% !important;
-		// }
 	}
 }
 
 @media screen and (max-width: 800px) { 
 	.scatterplot-chart-wrapper {
-		// margin: 80px 20px 80px 5px;
 		overflow-x: scroll;
 		max-width: fit-content;
 	}
 }
-

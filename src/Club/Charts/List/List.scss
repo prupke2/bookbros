@@ -1,42 +1,143 @@
 .list-wrapper {
+	border: 1px solid white;
+	border-radius: 8px;
+	background: rgba(0, 0, 0, 0.35);
+	padding: 16px 20px;
+	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
-	justify-content: center;
-	align-items: center;
+	gap: 12px;
+	width: 100%;
 }
 
-.list-title-wrapper {
+.list-card-header {
 	display: flex;
 	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 4px 10px;
+	background: var(--gradient2);
+	border-radius: 4px;
 
-	h3 {
-		margin: 0 4px;
+	h4 {
+		margin: 0;
+		padding: 0;
+		font-size: 1.15rem;
+		color: black;
+		background: transparent;
+		text-align: center;
+	}
+
+	.tooltip svg {
+		fill: #0b2234;
 	}
 }
 
 ul.list {
 	list-style: none;
-	display: table;
-	margin: 10px 40px 10px 0;
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	width: 100%;
 }
 
-li.horizontal-list {
-	display: table-row;
+ul.list--book,
+ul.list--user {
+	max-height: 185px;
+	overflow-y: auto;
+	padding-right: 6px;
+	scrollbar-width: thin;
+	scrollbar-color: rgba(107, 209, 251, 0.5) transparent;
 
-}
-
-li.list-item-wrapper {
-	display: table-row;
-	height: 30px;
-	padding: 5px;
-	text-align: right;
-	span {
-		display: table-cell;
-		padding: 5px;
+	&::-webkit-scrollbar {
+		width: 6px;
+	}
+	&::-webkit-scrollbar-track {
+		background: rgba(255, 255, 255, 0.06);
+		border-radius: 999px;
+	}
+	&::-webkit-scrollbar-thumb {
+		background: rgba(107, 209, 251, 0.55);
+		border-radius: 999px;
 	}
 }
 
-.list-spacer {
-	display: table-cell;
-	height: 20px;
+li.list-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	padding: 7px 0;
+	border-top: 1px solid rgba(255, 255, 255, 0.14);
+	margin: 0;
+
+	&:first-child {
+		border-top: none;
+		padding-top: 2px;
+	}
+
+	&:last-child {
+		padding-bottom: 2px;
+	}
+}
+
+li.list-row--single {
+	justify-content: center;
+	padding: 4px 0 0;
+	border-top: none;
+
+	.rating-number {
+		font-size: 1.2rem;
+		padding: 4px 14px;
+	}
+}
+
+li.list-row--user {
+	.name {
+		font-size: 1.05rem;
+		font-weight: 600;
+	}
+
+	.rating-number {
+		margin: 0;
+		flex-shrink: 0;
+	}
+}
+
+li.list-row--book {
+	.list-book-info {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		text-align: left;
+		flex: 1;
+		min-width: 0;
+		font-size: 0.95rem;
+
+		.book-title {
+			font-size: 0.95rem;
+			line-height: 1.25;
+		}
+
+		.book-author-wrapper {
+			display: block;
+			padding-left: 0;
+			margin-top: 2px;
+
+			.by,
+			.book-author {
+				font-size: 0.85rem;
+			}
+		}
+	}
+
+	.list-book-rating {
+		flex-shrink: 0;
+		text-align: right;
+
+		.rating-number {
+			margin: 0;
+		}
+	}
 }

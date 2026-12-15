@@ -1,51 +1,37 @@
-// Place all the styles related to the Pages controller here.
-// They will automatically be included in application.css.
-// You can use Sass (SCSS) here: http://sass-lang.com/
-
+@use "sass:color";
 
 :root {
-	--main:  rgb(107, 209, 251);
- 	--font1: 'Roboto Mono', monospace;
- 	--font2: 'ZCOOL KuaiLe', 'Verdana', sans-serif;
- 	--linkfg: rgba(255,255,255,0.85);
+	--main:  rgb(107, 209, 251); 
+	--font1: 'Roboto Mono', monospace; 
+	--font2: 'ZCOOL KuaiLe', 'Verdana', sans-serif; 
+	--linkfg: rgba(255,255,255,0.85);
     --linkbg: rgba(107, 209, 251, 0.5);
     --opaque: rgba(0, 0, 0, 0.4);
     --shadow: 0px 0px 28px 1px rgba(83,170,242,1);
     --shadow-big: 3px -1px 36px 6px rgba(153,181,247,1);
-    --gradient-light: linear-gradient(to top left, rgba(198,231,241,0.95) 0%, rgba(186,218,241,0.92) 17%, rgba(147,198,228,0.89) 49%, rgba(168,231,241,0.92) 88%, rgba(198,231,241,0.95) 100%); 
-    
+    --gradient-light: linear-gradient(to top left, rgba(198,231,241,0.95) 0%, rgba(186,218,241,0.92) 17%, rgba(147,198,228,0.89) 49%, rgba(168,231,241,0.92) 88%, rgba(198,231,241,0.95) 100%);     
     --gradient: linear-gradient(to top left, rgba(198,231,241,0.7) 0%, rgba(126,218,241,0.67) 17%, rgba(47,198,228,0.63) 49%, rgba(198,231,241,0.57) 88%, rgba(198,231,241,0.55) 100%); 
     --gradient2: linear-gradient(to top left, rgba(198,231,241,1) 0%, rgba(126,218,241,0.97) 17%, rgba(47,198,228,0.93) 49%, rgba(198,231,241,0.87) 88%, rgba(198,231,241,0.85) 100%);
-    --gradient3: linear-gradient(to top left, rgba(198,231,241,1) 0%, rgba(126,218,241,0.99) 17%, rgba(47,198,228,0.98) 49%, rgba(198,231,241,0.99) 88%, rgba(198,231,241,1) 100%);
-	
+    --gradient3: linear-gradient(to top left, rgba(198,231,241,1) 0%, rgba(126,218,241,0.99) 17%, rgba(47,198,228,0.98) 49%, rgba(198,231,241,0.99) 88%, rgba(198,231,241,1) 100%);	
     --green: linear-gradient(to top left, rgba(98,218,141,0.9) 0%, rgba(126,238,141,0.87) 17%, rgba(147,258,141,0.83) 49%, rgba(126,238,141,0.77) 88%, rgba(98,218,141,0.75) 100%); 
     --red: linear-gradient(to top left, rgba(198,118,141,0.9) 0%, rgba(226,138,141,0.87) 17%, rgba(247,158,141,0.83) 49%, rgba(226,138,141,0.77) 88%, rgba(198,218,141,0.75) 100%); 
-
 	--hover: rgba(198,231,241, 1);
     --nav-gradient: linear-gradient(to top, rgba(18,161,251,1) 0%, rgba(26,188,281,0.97) 17%, rgba(47,198,228,0.93) 49%, rgba(26,188,281,0.87) 88%, rgba(18,161,251,0.85) 100%);
-
 }
 
-// Button samples
-// <ul style="display: flex; flex-direction: column;">
-// 	<li><a href="#" class="rounded-link">rounded-link</a></li>		
-// 	<li><a href="#" class="rounded-link solid-link">solid-link</a></li>
-// 	<li><a href="#" class="rounded-link expanding-link">expanding-link</a></li>
-// 	<li><a href="#" class="rounded-link transparent-link">transparent-link</a></li>
-// 	<li><a href="#" class="rounded-link small-link">small-link</a></li>
-// 	<li><a href="#" class="rounded-link fixed-width-link">fixed-width</a></li>
-// </ul>	
-
-
-html {
- 	height: 100%;
- 	overflow-x: hidden;
+html { 
+	height: 100%; 
+	overflow-x: hidden;
 	background-color: black;
-	// color: var(--main);
 }
 
 img {
 	display: inline-flex;
+}
+
+ul, li {
+	list-style: none;
+	list-style-type: none;
 }
 
 body {
@@ -67,18 +53,16 @@ main {
 	flex-direction: column;
 	width: 100%;
 	height: 100%;
-	background: url(../../public/books_background_tinted.png) no-repeat, 
+	background: url('/books_background_tinted.png') no-repeat, 
 	linear-gradient(to right, rgba(0,0,100,.3), rgba(255,100,127,.2)), radial-gradient(closest-corner at 50% 50%, teal, black);
 	background-size: 100vw;
 	min-height: 100vh;
 	background-position: bottom right, left;
 }
 
-
 form input, form textarea {
 	background: var(--gradient-light);
 }
-
 
 #error_explanation {
 	color: red;
@@ -115,7 +99,6 @@ h2 {
 h3 {
 	background: var(--gradient);
 	margin: 10px 0;
-
 }
 
 p {
@@ -127,7 +110,6 @@ a, button {
 	padding: 2px 4px;
 	text-decoration: none;
 	&:hover {
-
 		background: var(--gradient, skyblue);
 	}
 	&.edit {
@@ -139,15 +121,13 @@ a, button {
 		transition: background 0s ease;
 		&:hover {
 			transition: background 0s ease;
-			background: darken(red, 20%);
+			background: color.adjust(red, $lightness: -20%);
 		}
 	}
 }
 
 footer {
-	// height: 20px;
 	background: transparent;
-
 	#copyright {
 		position: absolute;
 		bottom: 20px;
@@ -158,4 +138,3 @@ footer {
 		margin: 2px 20px;
 	}
 }
-

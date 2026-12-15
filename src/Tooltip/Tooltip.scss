@@ -1,7 +1,12 @@
 .tooltip {
     position: relative;
-    padding-top: 3px;
+    padding: 3px 0 0;
     cursor: help;
+    background: transparent;
+    .tooltip-icon {
+        background: transparent;
+        padding: 0;
+    }
 }
 
 .tooltip-content {
@@ -17,7 +22,6 @@
     background-color: black;
     color: white;
     z-index: 5;
-
     &.above-tooltip {
         display: relative;
         top: -7px;

@@ -1,0 +1,6 @@
+{
+  "name": "Book Bros",
+  "description": "A book club tracker for shared reading lists with ratings, Google Books search, and club statistics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

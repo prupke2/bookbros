@@ -1,15 +1,16 @@
 .ReactModal__Overlay--after-open {
 	background-color: black;
-	
+	z-index: 20;
 }
 
 .ReactModal__Content {
 	// override defaults from ReactModal library
 	position: fixed !important;
 	background-color: black !important;
-  min-width: 300px;
+	min-width: 300px;
 	height: 88vh;
-  margin-top: 3vh;
+	margin-top: 3vh;
+	overflow-y: auto !important;
 }
 
 .book-cover-modal {
@@ -27,6 +28,7 @@
 	text-align: center;
 	background: var(--gradient-light);
 	border-radius: 16px;
+	color: black;
 	&:hover, &:active, &:focus {
 		box-shadow: var(--shadow);
 	}
@@ -42,7 +44,7 @@
 }
 
 .close-button-wrapper {
-  display: flex;
+	display: flex;
 	justify-content: right;
 }
 
@@ -53,7 +55,7 @@
 }
 
 .close-modal {
-  display: flex;
+	display: flex;
 	font-size: 20px;
 	padding: 3px 9px 5px 7px;
 	background-color: var(--opaque);
@@ -91,17 +93,14 @@
 	.ReactModal__Content {
 		inset: 30px 2vw !important;
 	}
-	
 	.book-modal-img-wrapper {
 		margin: auto;
 	}
-
 	.close-button-wrapper:not(.adjust-position) {
 		position: fixed;
 		top: 60px;
 		right: 15px;
 	}
-
 	.book-cover-modal {
 		padding: 0;
 		display: flex;
@@ -109,11 +108,9 @@
 		position: relative;
 		margin: 10px;
 	}
-
 	.book-modal-wrapper {
 		display: none;
 	}
-
 	.select-book-button-wrapper {
 		flex-direction: column;
 	}
