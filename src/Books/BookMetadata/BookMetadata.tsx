@@ -144,7 +144,7 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
                   className="rounded-link small-link add-metadata-btn"
                   onClick={handleOpenEdit}
                 >
-                  Add metadata
+                  Edit metadata
                 </button>
               </div>
             </>

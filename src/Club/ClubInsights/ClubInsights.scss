@@ -247,6 +247,7 @@
 ul.breakdown-list {
 	display: flex;
 	flex-direction: column;
+	justify-content: flex-start;
 	gap: 10px;
 	margin: 0;
 	padding: 0 6px 0 0;
@@ -274,6 +275,7 @@ ul.breakdown-list {
 li.breakdown-row {
 	display: flex;
 	flex-direction: column;
+	flex-shrink: 0;
 	gap: 5px;
 	margin: 0;
 	font-size: 0.95rem;

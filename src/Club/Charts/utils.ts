@@ -375,7 +375,7 @@ function formatLanguageLabel(rawLang: string): string {
 }
 
 function parsePublishedYear(rawDate: string): number | null {
-  const match = rawDate?.match(/\b(1[0-9]{3}|20[0-9]{2})\b/);
+  const match = rawDate?.match(/(?:^|\D)(1[0-9]{3}|20[0-9]{2})(?!\d)/);
   if (!match) return null;
   const year = parseInt(match[1], 10);
   return Number.isFinite(year) ? year : null;
@@ -501,17 +501,12 @@ export function getLibraryMetadataInsights(
     languages: buildBreakdown(books, ratings, (b) =>
       formatLanguageLabel(b.language),
     ),
-    decades: buildBreakdown(
-      books,
-      ratings,
-      (b) => {
-        const y = parsePublishedYear(b.publishedDate);
-        if (y === null) return 'Unspecified';
-        const decade = Math.floor(y / 10) * 10;
-        return `${decade}s`;
-      },
-      'label-desc',
-    ),
+    decades: buildBreakdown(books, ratings, (b) => {
+      const y = parsePublishedYear(b.publishedDate);
+      if (y === null) return 'Unspecified';
+      const decade = Math.floor(y / 10) * 10;
+      return `${decade}s`;
+    }),
   };
 }
 
