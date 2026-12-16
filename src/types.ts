@@ -1,5 +1,7 @@
 export type ActiveTab = 'home' | 'add' | 'club';
 
+export type BookPickType = 'reread' | 'blind_pick';
+
 export interface MemberFeedbackEntry {
   memberName: string;
   score: number;
@@ -32,6 +34,9 @@ export interface Book {
   publisher: string;
   authorGender: string;
   countryOfOrigin: string;
+  awards: string;
+  debutNovel: boolean | null;
+  pickType: BookPickType | null;
   isCurrent: boolean;
   createdAtMs: number;
 }
@@ -43,6 +48,7 @@ export interface Rating {
   memberName: string;
   score: number;
   feedback: string;
+  didNotFinish: boolean;
   createdAtMs: number;
   updatedAtMs: number;
 }

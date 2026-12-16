@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { updateBookTags } from '../../lib/clubService';
-import type { Book } from '../../types';
+import type { Book, BookPickType } from '../../types';
 
 interface BookMetadataProps {
   book: Book;
@@ -22,6 +22,18 @@ function formatLanguageDisplay(rawLang: string): string {
   return clean.toUpperCase();
 }
 
+function debutNovelToSelectValue(val: boolean | null): '' | 'yes' | 'no' {
+  if (val === true) return 'yes';
+  if (val === false) return 'no';
+  return '';
+}
+
+function formatPickTypeDisplay(val: BookPickType | null): string {
+  if (val === 'reread') return 'Reread';
+  if (val === 'blind_pick') return 'Blind Pick';
+  return '—';
+}
+
 const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -30,6 +42,11 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
   const [countryOfOrigin, setCountryOfOrigin] = useState(book.countryOfOrigin || '');
   const [language, setLanguage] = useState(book.language || '');
   const [publishedDate, setPublishedDate] = useState(book.publishedDate || '');
+  const [debutNovel, setDebutNovel] = useState<'' | 'yes' | 'no'>(() =>
+    debutNovelToSelectValue(book.debutNovel),
+  );
+  const [pickType, setPickType] = useState<'' | BookPickType>(book.pickType ?? '');
+  const [awards, setAwards] = useState(book.awards || '');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -39,12 +56,18 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
     setCountryOfOrigin(book.countryOfOrigin || '');
     setLanguage(book.language || '');
     setPublishedDate(book.publishedDate || '');
+    setDebutNovel(debutNovelToSelectValue(book.debutNovel));
+    setPickType(book.pickType ?? '');
+    setAwards(book.awards || '');
   }, [
     book.genre,
     book.authorGender,
     book.countryOfOrigin,
     book.language,
     book.publishedDate,
+    book.debutNovel,
+    book.pickType,
+    book.awards,
   ]);
 
   const handleToggleOpen = () => {
@@ -64,6 +87,9 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
     setCountryOfOrigin(book.countryOfOrigin || '');
     setLanguage(book.language || '');
     setPublishedDate(book.publishedDate || '');
+    setDebutNovel(debutNovelToSelectValue(book.debutNovel));
+    setPickType(book.pickType ?? '');
+    setAwards(book.awards || '');
     setErrorMsg(null);
     setIsEditing(true);
   };
@@ -80,6 +106,9 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
         countryOfOrigin,
         language,
         publishedDate,
+        debutNovel: debutNovel === 'yes' ? true : debutNovel === 'no' ? false : null,
+        pickType: pickType === '' ? null : pickType,
+        awards,
       });
       setIsEditing(false);
     } catch (err) {
@@ -101,7 +130,7 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
         onClick={handleToggleOpen}
         aria-expanded={isOpen}
       >
-        {isOpen ? 'Hide metadata' : 'Show metadata'}
+        {isOpen ? 'Hide metadata' : 'Edit metadata'}
       </button>
 
       {isOpen && (
@@ -137,6 +166,26 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
                     <span className="metadata-val">{book.pageCount}</span>
                   </div>
                 )}
+                <div className="book-metadata-row">
+                  <span className="metadata-key">Debut Novel</span>
+                  <span className="metadata-val">
+                    {book.debutNovel === true
+                      ? 'Yes'
+                      : book.debutNovel === false
+                        ? 'No'
+                        : '—'}
+                  </span>
+                </div>
+                <div className="book-metadata-row">
+                  <span className="metadata-key">Reread / Blind Pick</span>
+                  <span className="metadata-val">
+                    {formatPickTypeDisplay(book.pickType)}
+                  </span>
+                </div>
+                <div className="book-metadata-row">
+                  <span className="metadata-key">Awards</span>
+                  <span className="metadata-val">{book.awards || '—'}</span>
+                </div>
               </div>
               <div className="metadata-panel-actions">
                 <button
@@ -144,7 +193,7 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
                   className="rounded-link small-link add-metadata-btn"
                   onClick={handleOpenEdit}
                 >
-                  Edit metadata
+                  Add metadata
                 </button>
               </div>
             </>
@@ -209,6 +258,47 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
                   maxLength={40}
                   placeholder="e.g. 1995 or 2021-04-12"
                   onChange={(e) => setPublishedDate(e.target.value)}
+                />
+              </div>
+              <div className="metadata-field">
+                <label htmlFor={`meta-debut-${book.id}`}>Debut Novel</label>
+                <select
+                  id={`meta-debut-${book.id}`}
+                  value={debutNovel}
+                  onChange={(e) =>
+                    setDebutNovel(e.target.value as '' | 'yes' | 'no')
+                  }
+                >
+                  <option value="">Unspecified</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+              <div className="metadata-field">
+                <label htmlFor={`meta-pick-type-${book.id}`}>
+                  Reread / Blind Pick
+                </label>
+                <select
+                  id={`meta-pick-type-${book.id}`}
+                  value={pickType}
+                  onChange={(e) =>
+                    setPickType(e.target.value as '' | BookPickType)
+                  }
+                >
+                  <option value="">Unspecified</option>
+                  <option value="reread">Reread</option>
+                  <option value="blind_pick">Blind Pick</option>
+                </select>
+              </div>
+              <div className="metadata-field">
+                <label htmlFor={`meta-awards-${book.id}`}>Awards</label>
+                <input
+                  id={`meta-awards-${book.id}`}
+                  type="text"
+                  value={awards}
+                  maxLength={300}
+                  placeholder="e.g. Booker Prize, Hugo Award"
+                  onChange={(e) => setAwards(e.target.value)}
                 />
               </div>
 

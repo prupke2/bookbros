@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -11,10 +12,11 @@ import {
   Timestamp,
   where,
   writeBatch,
+  type FieldValue,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase.ts';
-import type { Book, Club, GoogleBookResult, MemberFeedbackEntry, Rating } from '../types.ts';
+import type { Book, BookPickType, Club, GoogleBookResult, MemberFeedbackEntry, Rating } from '../types.ts';
 
 function toMillis(val: unknown): number {
   if (val instanceof Timestamp) return val.toMillis();
@@ -129,6 +131,9 @@ function mapBookDoc(docSnap: QueryDocumentSnapshot, fallbackClubId: string): Boo
     publisher: String(d.publisher ?? ''),
     authorGender: String(d.authorGender ?? ''),
     countryOfOrigin: String(d.countryOfOrigin ?? ''),
+    awards: String(d.awards ?? ''),
+    debutNovel: typeof d.debutNovel === 'boolean' ? d.debutNovel : null,
+    pickType: d.pickType === 'reread' || d.pickType === 'blind_pick' ? d.pickType : null,
     isCurrent: Boolean(d.isCurrent),
     createdAtMs: typeof d.recordedAtMs === 'number' && d.recordedAtMs > 0 ? d.recordedAtMs : toMillis(d.createdAt),
   };
@@ -143,6 +148,7 @@ function mapRatingDoc(docSnap: QueryDocumentSnapshot, fallbackClubId: string): R
     memberName: String(d.memberName ?? ''),
     score: Number(d.score ?? 0),
     feedback: String(d.feedback ?? ''),
+    didNotFinish: Boolean(d.didNotFinish),
     createdAtMs: toMillis(d.createdAt),
     updatedAtMs: toMillis(d.updatedAt),
   };
@@ -301,6 +307,7 @@ export async function addBookToClub(params: {
       publisher: book.publisher.slice(0, 150),
       authorGender: '',
       countryOfOrigin: '',
+      awards: '',
       isCurrent: setAsCurrent,
       createdAt: serverTimestamp(),
       recordedAtMs: Date.now(),
@@ -367,6 +374,15 @@ function normalizeAuthorGenderTag(raw: string): string {
   return clean.replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 60);
 }
 
+function normalizeAwardsTag(raw: string): string {
+  return raw
+    .split(',')
+    .map((item) => item.trim().replace(/\s+/g, ' '))
+    .filter(Boolean)
+    .join(', ')
+    .slice(0, 300);
+}
+
 export async function updateBookTags(
   clubId: string,
   bookId: string,
@@ -376,11 +392,14 @@ export async function updateBookTags(
     countryOfOrigin: string;
     language?: string;
     publishedDate?: string;
+    awards?: string;
+    debutNovel?: boolean | null;
+    pickType?: BookPickType | null;
   },
 ): Promise<void> {
   const path = `clubs/${clubId}/books/${bookId}`;
   try {
-    const payload: Record<string, string> = {
+    const payload: Record<string, string | boolean | FieldValue> = {
       genre: tags.genre.trim().slice(0, 120),
       authorGender: normalizeAuthorGenderTag(tags.authorGender),
       countryOfOrigin: normalizeCountryTag(tags.countryOfOrigin),
@@ -390,6 +409,19 @@ export async function updateBookTags(
     }
     if (typeof tags.publishedDate === 'string') {
       payload.publishedDate = tags.publishedDate.trim().slice(0, 40);
+    }
+    if (typeof tags.awards === 'string') {
+      payload.awards = normalizeAwardsTag(tags.awards);
+    }
+    if (tags.debutNovel !== undefined) {
+      payload.debutNovel =
+        typeof tags.debutNovel === 'boolean' ? tags.debutNovel : deleteField();
+    }
+    if (tags.pickType !== undefined) {
+      payload.pickType =
+        tags.pickType === 'reread' || tags.pickType === 'blind_pick'
+          ? tags.pickType
+          : deleteField();
     }
     const batch = writeBatch(db);
     batch.update(doc(db, 'clubs', clubId, 'books', bookId), payload);
@@ -405,9 +437,10 @@ export async function saveBookRating(params: {
   memberName: string;
   score: number;
   feedback: string;
+  didNotFinish?: boolean;
   existingBookRatings: Rating[];
 }): Promise<void> {
-  const { clubId, bookId, memberName, score, feedback, existingBookRatings } = params;
+  const { clubId, bookId, memberName, score, feedback, didNotFinish = false, existingBookRatings } = params;
   const cleanName = memberName.trim().slice(0, 80);
   if (!cleanName) {
     throw new Error('Please choose or enter your member name first.');
@@ -415,6 +448,7 @@ export async function saveBookRating(params: {
 
   const normalizedScore = Math.round(Math.min(10, Math.max(0, score)) * 2) / 2;
   const cleanFeedback = feedback.trim().slice(0, 1000);
+  const cleanDidNotFinish = Boolean(didNotFinish);
   const ratingId = makeRatingDocId(bookId, cleanName);
   const ratingRef = doc(db, 'clubs', clubId, 'ratings', ratingId);
   const bookRef = doc(db, 'clubs', clubId, 'books', bookId);
@@ -428,6 +462,7 @@ export async function saveBookRating(params: {
       batch.update(ratingRef, {
         score: normalizedScore,
         feedback: cleanFeedback,
+        didNotFinish: cleanDidNotFinish,
         updatedAt: serverTimestamp(),
       });
     } else {
@@ -437,6 +472,7 @@ export async function saveBookRating(params: {
         memberName: cleanName,
         score: normalizedScore,
         feedback: cleanFeedback,
+        didNotFinish: cleanDidNotFinish,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });

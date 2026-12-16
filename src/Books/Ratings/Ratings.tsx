@@ -25,6 +25,11 @@ const Ratings: React.FC<RatingsProps> = ({
           <span className={`rating-number rating-${Math.floor(rating.score)}`}>
             {rating.score}
           </span>
+          {rating.didNotFinish && (
+            <span className="dnf-tag" title="Did not finish">
+              DNF
+            </span>
+          )}
           {rating.feedback && (
             <Tooltip content={rating.feedback} emoji="💬" />
           )}

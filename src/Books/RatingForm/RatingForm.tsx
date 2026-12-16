@@ -28,6 +28,7 @@ const RatingForm: React.FC<RatingFormProps> = ({
   const usernameLocalStorage = localStorage.getItem('bookbros_user_name') ?? '';
   const [username, setUsername] = useState<string>(usernameLocalStorage);
   const [notes, setNotes] = useState<string>('');
+  const [didNotFinish, setDidNotFinish] = useState<boolean>(false);
   const [saveButtonValue, setSaveButtonValue] = useState<string>('Save');
   const [saving, setSaving] = useState<boolean>(false);
 
@@ -60,6 +61,7 @@ const RatingForm: React.FC<RatingFormProps> = ({
         memberName: cleanName,
         score: currentRating,
         feedback: truncateString(notes, MAX_NOTE_LENGTH),
+        didNotFinish,
         existingBookRatings: bookRatings,
       });
 
@@ -76,6 +78,7 @@ const RatingForm: React.FC<RatingFormProps> = ({
           : currentRating;
 
       setAverageRatingState(newAverage);
+      setDidNotFinish(false);
       setSaveButtonValue('Saved');
       setRatingFormOpen(false);
       setRefreshBooks(true);
@@ -129,6 +132,15 @@ const RatingForm: React.FC<RatingFormProps> = ({
         }}
         onChange={(e) => setCurrentRating(parseFloat(e.target.value))}
       />
+      <label htmlFor={`dnf-${book.id}`} className="rating-dnf-checkbox">
+        <input
+          id={`dnf-${book.id}`}
+          type="checkbox"
+          checked={didNotFinish}
+          onChange={(e) => setDidNotFinish(e.target.checked)}
+        />
+        <span>Did not finish</span>
+      </label>
       <textarea
         placeholder="Notes (optional)"
         maxLength={MAX_NOTE_LENGTH}
