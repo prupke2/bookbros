@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AverageRating } from '../../components/Components';
 import Tooltip from '../../Tooltip/Tooltip';
 import {
@@ -6,13 +6,52 @@ import {
   getMemberParticipationStats,
   type MetadataBreakdownItem,
 } from '../Charts/utils';
+import {
+  getBiggestHotTakes,
+  getClubTrends,
+  getContrarianScores,
+  getEnrichedMemberStats,
+  getFanClubStats,
+  getRepeatAuthors,
+  getTastePairs,
+  type CountedLabel,
+} from '../Charts/statsUtils';
+
 import type { Book, Rating } from '../../types';
 import './ClubInsights.scss';
+import ClubWorldMap from './ClubWorldMap';
+import ClubTrendsChart from './ClubTrendsChart';
 
 interface ClubInsightsProps {
   books: Book[];
   ratings: Rating[];
 }
+
+const formatSigned = (value: number): string =>
+  value > 0 ? `+${value.toFixed(2)}` : value.toFixed(2);
+
+const formatScoreShort = (value: number): string =>
+  Number.isInteger(value) ? String(value) : value.toFixed(1);
+
+const formatGenderAvgPair = (
+  female: number | null,
+  male: number | null,
+): string => {
+  if (female === null && male === null) return 'N/A';
+  const f = female !== null ? female.toFixed(1) : '—';
+  const m = male !== null ? male.toFixed(1) : '—';
+  return `${f} / ${m}`;
+};
+
+const formatCountedList = (
+  items: CountedLabel[],
+  emptyLabel: string,
+): string => {
+  if (items.length === 0) return emptyLabel;
+  return items
+    .map((item) => (item.count > 1 ? `${item.label} (${item.count})` : item.label))
+    .join(', ');
+};
 
 const BreakdownCard: React.FC<{
   title: string;
@@ -50,11 +89,46 @@ const BreakdownCard: React.FC<{
 
 const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
   const [expandedMembers, setExpandedMembers] = useState<Record<string, boolean>>({});
-  const memberStats = getMemberParticipationStats(books, ratings);
-  const metadata = getLibraryMetadataInsights(books, ratings);
+
+  const {
+    memberStats,
+    enrichedMembers,
+    metadata,
+    tastePairs,
+    contrarians,
+    hotTakes,
+    fanClub,
+    trends,
+    repeatAuthors,
+  } = useMemo(() => {
+    const baseMembers = getMemberParticipationStats(books, ratings);
+    const pairs = getTastePairs(books, ratings);
+    const fans = getFanClubStats(books, ratings);
+    const enriched = getEnrichedMemberStats(baseMembers, books, ratings, fans, pairs);
+
+    return {
+      memberStats: baseMembers,
+      enrichedMembers: enriched,
+      metadata: getLibraryMetadataInsights(books, ratings),
+      tastePairs: pairs,
+      contrarians: getContrarianScores(books, ratings),
+      hotTakes: getBiggestHotTakes(books, ratings, 12),
+      fanClub: fans,
+      trends: getClubTrends(books, ratings),
+      repeatAuthors: getRepeatAuthors(books, ratings),
+    };
+  }, [books, ratings]);
+
   const avgRatingsPerBook = books.length
     ? (ratings.length / books.length).toFixed(1)
     : '0.0';
+
+  const hasDynamics =
+    ratings.length > 0 &&
+    (tastePairs.twins.length > 0 ||
+      contrarians.length > 0 ||
+      hotTakes.length > 0 ||
+      fanClub.length > 0);
 
   const toggleMemberBooks = (memberName: string) => {
     setExpandedMembers((prev) => ({
@@ -69,7 +143,7 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
       <section className="club-insight-section">
         <div className="list-title-wrapper">
           <h3>Member Participation</h3>
-          <Tooltip content="Books picked, ratings submitted, notes written, average scores, average publish year, and percentage of picks by female authors per member." />
+          <Tooltip content="Activity, best & worst picks, diversity & taste stats, favourite picker, biggest fan, and book twin/rival per member." />
         </div>
 
         <div className="insight-summary-grid">
@@ -92,8 +166,14 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
         </div>
 
         <div className="participation-grid">
-          {memberStats.map((member) => {
+          {enrichedMembers.map((entry) => {
+            const member = entry.base;
             const isExpanded = Boolean(expandedMembers[member.name]);
+            const hasSocialMatches =
+              entry.favoritePicker ||
+              entry.biggestFan ||
+              entry.bookTwin ||
+              entry.bookRival;
 
             return (
               <div key={member.name} className="insight-card participation-card">
@@ -129,11 +209,17 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
                     <span className="metric-value">{member.notesWritten}</span>
                   </div>
                   <div className="metric-item">
-                    <span className="metric-label">Avg Given</span>
+                    <div className="metric-label-row">
+                      <span className="metric-label">Avg Given</span>
+                      <Tooltip content="Average rating this member has given across all books they have rated." />
+                    </div>
                     <AverageRating averageRating={member.avgScoreGiven} />
                   </div>
                   <div className="metric-item">
-                    <span className="metric-label">Avg Pick</span>
+                    <div className="metric-label-row">
+                      <span className="metric-label">Avg Pick</span>
+                      <Tooltip content="Average club rating received by the books this member has picked." />
+                    </div>
                     <AverageRating averageRating={member.avgPickScore} />
                   </div>
                   <div className="metric-item">
@@ -142,13 +228,194 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
                       {member.avgPublishYear !== null ? member.avgPublishYear : 'N/A'}
                     </span>
                   </div>
-                  <div className="metric-item metric-item--centered">
-                    <span className="metric-label">Female Authors</span>
-                    <span className="metric-value">
-                      {member.femaleAuthorPct !== null ? `${member.femaleAuthorPct}%` : 'N/A'}
-                    </span>
+                </div>
+
+                {/* Best & Worst Pick */}
+                {entry.bestPick && (
+                  <div className="member-subsection">
+                    <div className="member-subsection-title">Best &amp; Worst Pick</div>
+                    <div className="pick-highlights">
+                      <div className="pick-highlight-row">
+                        <span className="pick-tag pick-tag--best">Best</span>
+                        <span className="pick-title" title={entry.bestPick.title}>
+                          {entry.bestPick.title}
+                        </span>
+                        <AverageRating averageRating={entry.bestPick.averageRating} />
+                      </div>
+                      {entry.worstPick && (
+                        <div className="pick-highlight-row">
+                          <span className="pick-tag pick-tag--worst">Worst</span>
+                          <span className="pick-title" title={entry.worstPick.title}>
+                            {entry.worstPick.title}
+                          </span>
+                          <AverageRating averageRating={entry.worstPick.averageRating} />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Per-Member Diversity & Taste */}
+                <div className="member-subsection">
+                  <div className="member-subsection-title">Diversity &amp; Taste</div>
+                  <div className="participation-metrics participation-metrics--compact">
+                    <div className="metric-item">
+                      <span className="metric-label">Female Authors</span>
+                      <span className="metric-value">
+                        {member.femaleAuthorPct !== null
+                          ? `${member.femaleAuthorPct}%`
+                          : 'N/A'}
+                      </span>
+                    </div>
+                    <div className="metric-item">
+                      <div className="metric-label-row">
+                        <span className="metric-label">Non-English</span>
+                        <Tooltip
+                          content={formatCountedList(
+                            entry.nonEnglishLanguagesList,
+                            entry.nonEnglishPct === null
+                              ? 'No language metadata yet.'
+                              : 'None — all picks are in English.',
+                          )}
+                        />
+                      </div>
+                      <span className="metric-value">
+                        {entry.nonEnglishPct !== null
+                          ? `${entry.nonEnglishPct}%`
+                          : 'N/A'}
+                      </span>
+                    </div>
+                    <div className="metric-item">
+                      <div className="metric-label-row">
+                        <span className="metric-label">Countries</span>
+                        <Tooltip
+                          content={formatCountedList(
+                            entry.countriesList,
+                            'No countries recorded yet.',
+                          )}
+                        />
+                      </div>
+                      <span className="metric-value">{entry.uniqueCountries}</span>
+                    </div>
+                    <div className="metric-item">
+                      <div className="metric-label-row">
+                        <span className="metric-label">Genres</span>
+                        <Tooltip
+                          content={formatCountedList(
+                            entry.genresList,
+                            'No genres recorded yet.',
+                          )}
+                        />
+                      </div>
+                      <span className="metric-value">{entry.uniqueGenres}</span>
+                    </div>
+                    <div className="metric-item">
+                      <span className="metric-label">Top Genre</span>
+                      <span
+                        className="metric-value metric-value--text"
+                        title={entry.topGenre ?? undefined}
+                      >
+                        {entry.topGenre ?? 'N/A'}
+                      </span>
+                    </div>
+                    <div className="metric-item">
+                      <div className="metric-label-row">
+                        <span className="metric-label">F / M Avg Given</span>
+                        <Tooltip content="Average rating this member gave to books by female authors vs. male authors." />
+                      </div>
+                      <span className="metric-value metric-value--text">
+                        {formatGenderAvgPair(entry.avgGivenFemale, entry.avgGivenMale)}
+                      </span>
+                    </div>
                   </div>
                 </div>
+
+                {/* Fan Club & Taste Match */}
+                {hasSocialMatches && (
+                  <div className="member-subsection">
+                    <div className="member-subsection-title">
+                      Fan Club &amp; Taste Match
+                    </div>
+                    <div className="member-match-grid">
+                      <div className="member-match-cell">
+                        <div className="metric-label-row">
+                          <span className="metric-label">Favourite Picker</span>
+                          <Tooltip content="The other member whose picks this member rates highest on average (prefers 2+ rated picks, excluding their own)." />
+                        </div>
+                        {entry.favoritePicker ? (
+                          <div className="member-match-value">
+                            <span className="name opaque-background">
+                              {entry.favoritePicker.name}
+                            </span>
+                            <span className="member-match-meta">
+                              {entry.favoritePicker.avgScore.toFixed(2)}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="member-match-empty">N/A</span>
+                        )}
+                      </div>
+                      <div className="member-match-cell">
+                        <div className="metric-label-row">
+                          <span className="metric-label">Biggest Fan</span>
+                          <Tooltip content="The other member who rates this member's picks highest on average (prefers 2+ rated picks, excluding their own)." />
+                        </div>
+                        {entry.biggestFan ? (
+                          <div className="member-match-value">
+                            <span className="name opaque-background">
+                              {entry.biggestFan.name}
+                            </span>
+                            <span className="member-match-meta">
+                              {entry.biggestFan.avgScore.toFixed(2)}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="member-match-empty">N/A</span>
+                        )}
+                      </div>
+                      <div className="member-match-cell">
+                        <div className="metric-label-row">
+                          <span className="metric-label">Book Twin</span>
+                          <Tooltip
+                            content={`Closest-rating member across at least ${tastePairs.minShared} shared rated ${tastePairs.minShared === 1 ? 'book' : 'books'} (smallest average score gap).`}
+                          />
+                        </div>
+                        {entry.bookTwin ? (
+                          <div className="member-match-value">
+                            <span className="name opaque-background">
+                              {entry.bookTwin.name}
+                            </span>
+                            <span className="member-match-meta">
+                              ±{entry.bookTwin.avgDiff.toFixed(2)}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="member-match-empty">N/A</span>
+                        )}
+                      </div>
+                      <div className="member-match-cell">
+                        <div className="metric-label-row">
+                          <span className="metric-label">Book Rival</span>
+                          <Tooltip
+                            content={`Furthest-apart member across at least ${tastePairs.minShared} shared rated ${tastePairs.minShared === 1 ? 'book' : 'books'} (largest average score gap).`}
+                          />
+                        </div>
+                        {entry.bookRival ? (
+                          <div className="member-match-value">
+                            <span className="name opaque-background">
+                              {entry.bookRival.name}
+                            </span>
+                            <span className="member-match-meta">
+                              ±{entry.bookRival.avgDiff.toFixed(2)}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="member-match-empty">N/A</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {member.pickedBooksList.length > 0 && (
                   <div className="member-books-section">
@@ -189,12 +456,226 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
         </div>
       </section>
 
+      {/* Taste & Dynamics */}
+      {hasDynamics && (
+        <section className="club-insight-section">
+          <div className="list-title-wrapper">
+            <h3>Taste &amp; Dynamics</h3>
+            <Tooltip content="Who agrees most and least, biggest contrarians, standout hot takes, and favourite pickers across the club." />
+          </div>
+
+          <div className="insights-two-col-grid">
+            {tastePairs.twins.length > 0 && (
+              <div className="insight-card">
+                <div className="card-header-with-tooltip">
+                  <h4>Book Twins</h4>
+                  <Tooltip
+                    content={`Closest-rating member pairs across at least ${tastePairs.minShared} shared rated ${tastePairs.minShared === 1 ? 'book' : 'books'} (lowest average score gap).`}
+                  />
+                </div>
+                <div className="stats-scroll-list">
+                  {tastePairs.twins.map((pair) => (
+                    <div
+                      key={`${pair.memberA}-${pair.memberB}`}
+                      className="stats-row"
+                    >
+                      <div className="stats-row-main">
+                        <div className="pair-names">
+                          <span className="name opaque-background">
+                            {pair.memberA}
+                          </span>
+                          <span className="pair-connector">&amp;</span>
+                          <span className="name opaque-background">
+                            {pair.memberB}
+                          </span>
+                        </div>
+                        <div className="stats-row-sub">
+                          {pair.similarityPct}% match · {pair.sharedCount}{' '}
+                          {pair.sharedCount === 1 ? 'shared book' : 'shared books'}
+                        </div>
+                      </div>
+                      <span className="delta-badge delta-badge--pos">
+                        ±{pair.avgDiff.toFixed(2)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tastePairs.rivals.length > 1 && (
+              <div className="insight-card">
+                <div className="card-header-with-tooltip">
+                  <h4>Book Rivals</h4>
+                  <Tooltip
+                    content={`Furthest-apart member pairs across at least ${tastePairs.minShared} shared rated ${tastePairs.minShared === 1 ? 'book' : 'books'} (largest average score gap).`}
+                  />
+                </div>
+                <div className="stats-scroll-list">
+                  {tastePairs.rivals.map((pair) => (
+                    <div
+                      key={`${pair.memberA}-${pair.memberB}`}
+                      className="stats-row"
+                    >
+                      <div className="stats-row-main">
+                        <div className="pair-names">
+                          <span className="name opaque-background">
+                            {pair.memberA}
+                          </span>
+                          <span className="pair-connector">vs</span>
+                          <span className="name opaque-background">
+                            {pair.memberB}
+                          </span>
+                        </div>
+                        <div className="stats-row-sub">
+                          {pair.similarityPct}% match · {pair.sharedCount}{' '}
+                          {pair.sharedCount === 1 ? 'shared book' : 'shared books'}
+                        </div>
+                      </div>
+                      <span className="delta-badge delta-badge--neg">
+                        ±{pair.avgDiff.toFixed(2)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {contrarians.length > 0 && (
+              <div className="insight-card">
+                <div className="card-header-with-tooltip">
+                  <h4>Contrarian Score</h4>
+                  <Tooltip content="Average distance between a member's score and everyone else's average on the same book. Higher means they buck the consensus more often." />
+                </div>
+                <div className="stats-scroll-list">
+                  {contrarians.map((item) => {
+                    const lean =
+                      Math.abs(item.meanSignedDiff) < 0.05
+                        ? 'Balanced vs club'
+                        : `Leans ${formatSigned(item.meanSignedDiff)} vs club`;
+                    return (
+                      <div key={item.name} className="stats-row">
+                        <div className="stats-row-main">
+                          <span className="name opaque-background">{item.name}</span>
+                          <div className="stats-row-sub">
+                            {lean} · {item.sampleCount}{' '}
+                            {item.sampleCount === 1 ? 'book' : 'books'}
+                          </div>
+                        </div>
+                        <span className="spread-badge">
+                          ±{item.avgAbsDiff.toFixed(2)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {hotTakes.length > 0 && (
+              <div className="insight-card">
+                <div className="card-header-with-tooltip">
+                  <h4>Biggest Hot Takes</h4>
+                  <Tooltip content="Single largest individual rating gaps compared to the rest of the club's average on the same book." />
+                </div>
+                <div className="stats-scroll-list">
+                  {hotTakes.map((take) => (
+                    <div key={take.id} className="stats-row hot-take-row">
+                      <div className="stats-row-main">
+                        <div className="hot-take-top">
+                          <span className="name opaque-background">
+                            {take.memberName}
+                          </span>
+                          <span className="hot-take-on">on</span>
+                          <span className="hot-take-book">{take.bookTitle}</span>
+                          {take.feedback && (
+                            <Tooltip content={take.feedback} emoji="💬" />
+                          )}
+                        </div>
+                        <div className="stats-row-sub">
+                          Gave {formatScoreShort(take.score)} vs{' '}
+                          {take.othersAvg.toFixed(2)} club avg
+                        </div>
+                      </div>
+                      <span
+                        className={`delta-badge ${take.diff > 0 ? 'delta-badge--pos' : 'delta-badge--neg'}`}
+                      >
+                        {formatSigned(take.diff)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {fanClub.length > 0 && (
+            <div className="insight-card full-width-card">
+              <div className="card-header-with-tooltip">
+                <h4>Favourite Picker (&ldquo;Fan Club&rdquo;)</h4>
+                <Tooltip content="Who each member rates highest when picking books, and who rates each member's picks highest (prefers 2+ rated picks, excluding own picks)." />
+              </div>
+              <div className="fan-club-list">
+                <div className="fan-club-row fan-club-row--header" aria-hidden="true">
+                  <div>Member</div>
+                  <div>Favourite Picker</div>
+                  <div>Biggest Fan</div>
+                </div>
+                {fanClub.map((entry) => (
+                  <div key={entry.name} className="fan-club-row">
+                    <div className="fan-club-member">
+                      <span className="name opaque-background">{entry.name}</span>
+                    </div>
+                    <div className="fan-club-cell">
+                      <span className="fan-club-mobile-label">Favourite Picker:</span>
+                      {entry.favoritePicker ? (
+                        <div className="fan-club-relation">
+                          <span className="name opaque-background">
+                            {entry.favoritePicker.name}
+                          </span>
+                          <AverageRating
+                            averageRating={entry.favoritePicker.avgScore}
+                          />
+                          <span className="fan-club-count">
+                            ({entry.favoritePicker.count})
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="member-match-empty">N/A</span>
+                      )}
+                    </div>
+                    <div className="fan-club-cell">
+                      <span className="fan-club-mobile-label">Biggest Fan:</span>
+                      {entry.biggestFan ? (
+                        <div className="fan-club-relation">
+                          <span className="name opaque-background">
+                            {entry.biggestFan.name}
+                          </span>
+                          <AverageRating averageRating={entry.biggestFan.avgScore} />
+                          <span className="fan-club-count">
+                            ({entry.biggestFan.count})
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="member-match-empty">N/A</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Library & Metadata Insights */}
       <section className="club-insight-section">
         <div className="list-title-wrapper">
           <h3>Library &amp; Metadata Insights</h3>
-          <Tooltip content="Breakdowns across genres, author gender, country of origin, languages, and publication decades." />
+          <Tooltip content="World map and breakdowns across genres, author gender, country of origin, languages, and publication decades." />
         </div>
+
+        <ClubWorldMap books={books} ratings={ratings} />
 
         <div className="insights-cards-grid">
           <BreakdownCard title="Genres" items={metadata.genres} />
@@ -202,6 +683,44 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
           <BreakdownCard title="Country of Origin" items={metadata.countries} />
           <BreakdownCard title="Languages" items={metadata.languages} />
           <BreakdownCard title="Publication Decades" items={metadata.decades} />
+        </div>
+      </section>
+
+      {/* Bottom: Club Trends Over Time */}
+      <ClubTrendsChart trends={trends} />
+
+      {/* Bottom: Repeat Authors */}
+      <section className="club-insight-section">
+        <div className="list-title-wrapper">
+          <h3>Repeat Authors</h3>
+          <Tooltip content="Authors that appear more than once in your club's reading history, along with their average rating." />
+        </div>
+
+        <div className="insight-single-card">
+          <div className="insight-card">
+            {repeatAuthors.length === 0 ? (
+              <div className="stats-empty-note">
+                No repeat authors yet — every book is by a different author.
+              </div>
+            ) : (
+              <div className="stats-scroll-list">
+                {repeatAuthors.map((item) => (
+                  <div key={item.label} className="stats-row repeat-row">
+                    <div className="stats-row-main">
+                      <div className="repeat-label">
+                        {item.label}{' '}
+                        <span className="repeat-count">({item.count})</span>
+                      </div>
+                      <div className="repeat-titles">{item.titles.join(' · ')}</div>
+                    </div>
+                    <div className="stats-row-right">
+                      <AverageRating averageRating={item.avgRating} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </section>
     </div>

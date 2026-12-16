@@ -361,7 +361,7 @@ export function getMemberParticipationStats(
   );
 }
 
-function normalizeAuthorGender(rawGender: string): string {
+export function normalizeAuthorGender(rawGender: string): string {
   const clean = rawGender.trim();
   if (!clean) return 'Unspecified';
   const lower = clean.toLowerCase();
@@ -371,7 +371,7 @@ function normalizeAuthorGender(rawGender: string): string {
   return clean.replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function formatLanguageLabel(rawLang: string): string {
+export function formatLanguageLabel(rawLang: string): string {
   const clean = rawLang.trim();
   if (!clean) return 'Unspecified';
   try {

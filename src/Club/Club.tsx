@@ -1,18 +1,22 @@
-import React, { Fragment, useState } from 'react';
+import React, { Fragment, useMemo, useState } from 'react';
 import {
-  getHighestOwnBookRatings,
   getHighestRatedBooks,
   getLowestRatedBooks,
   getMeanBookAverageRating,
-  getMeanOfListOfFloats,
   getUserAverageRatings,
   transformChartData,
 } from './Charts/utils';
+import {
+  getMostAgreedBooks,
+  getMostDivisiveBooks,
+  getOwnPickBias,
+} from './Charts/statsUtils';
 import ScatterPlotChart from './Charts/ScatterPlotChart/ScatterPlotChart';
 import List from './Charts/List/List';
 import { Empty, Logo } from '../components/Components';
 import './Charts/UserBookList/UserBookList.scss';
 import ClubInsights from './ClubInsights/ClubInsights';
+import RatingDistributionCard from './ClubInsights/RatingDistributionCard';
 import './Club.scss';
 import type { Book, Club as ClubType, Rating } from '../types';
 import { DEFAULT_CLUB_ID } from '../constants';
@@ -32,22 +36,43 @@ const Club: React.FC<ClubProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
 
-  const transformedData = transformChartData(books, ratings);
+  const {
+    transformedData,
+    highestRatedBooks,
+    lowestRatedBooks,
+    mostDivisiveBooks,
+    mostAgreedBooks,
+    userAverageRatings,
+    ownPickBias,
+    meanBookAverageRating,
+    memberNames,
+  } = useMemo(() => {
+    const transformed = transformChartData(books, ratings);
+    const count = books.length >= 20 ? 10 : books.length > 5 ? 5 : books.length;
+    const namesByKey = new Map<string, string>();
+    for (const r of ratings) {
+      const clean = r.memberName?.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (!namesByKey.has(key)) namesByKey.set(key, clean);
+    }
+    return {
+      transformedData: transformed,
+      highestRatedBooks: getHighestRatedBooks(books, ratings, count),
+      lowestRatedBooks: getLowestRatedBooks(books, ratings, count),
+      mostDivisiveBooks: getMostDivisiveBooks(books, ratings, count),
+      mostAgreedBooks: getMostAgreedBooks(books, ratings, count),
+      userAverageRatings: getUserAverageRatings(transformed),
+      ownPickBias: getOwnPickBias(books, ratings),
+      meanBookAverageRating: getMeanBookAverageRating(books, ratings),
+      memberNames: Array.from(namesByKey.values()).sort((a, b) =>
+        a.localeCompare(b),
+      ),
+    };
+  }, [books, ratings]);
+
   const numberOfBooks = books.length;
-  const listCount =
-    numberOfBooks >= 20 ? 10 : numberOfBooks > 5 ? 5 : numberOfBooks;
-  const highestRatedBooks = getHighestRatedBooks(books, ratings, listCount);
-  const lowestRatedBooks = getLowestRatedBooks(books, ratings, listCount);
-  const usersWithRatedBooks = transformedData.map((item) => item.id);
-  const userAverageRatings = getUserAverageRatings(transformedData);
-  const highestOwnBookRatings = getHighestOwnBookRatings(
-    usersWithRatedBooks,
-    books,
-    ratings,
-  );
-  const meanBookAverageRating = getMeanBookAverageRating(books, ratings);
   const booksButNoRatings = books.length > 0 && transformedData.length === 0;
-  const meanRating = getMeanOfListOfFloats(ratings.map((rating) => rating.score));
 
   const copyShareUrl = async () => {
     const shareUrl = `${window.location.origin}/?club_id=${encodeURIComponent(club.id)}`;
@@ -81,14 +106,14 @@ const Club: React.FC<ClubProps> = ({
                 mean={meanBookAverageRating}
               />
               <div className="club-lists-section">
-                <div className="club-average-card-row">
-                  <List
-                    data={[{ averageRating: meanRating }]}
-                    title="Average Rating Given"
-                    tooltip="The average of all ratings given in this club."
-                    type="rating"
-                  />
-                </div>
+                {ratings.length > 0 && (
+                  <div className="club-distribution-row">
+                    <RatingDistributionCard
+                      ratings={ratings}
+                      memberNames={memberNames}
+                    />
+                  </div>
+                )}
                 <div className="club-lists-grid">
                   <List
                     data={highestRatedBooks}
@@ -104,16 +129,33 @@ const Club: React.FC<ClubProps> = ({
                       type="book"
                     />
                   )}
+                  {mostDivisiveBooks.length > 0 && (
+                    <List
+                      data={mostDivisiveBooks}
+                      title="Most Divisive Books"
+                      tooltip="Books with the widest disagreement (standard deviation) across member ratings."
+                      type="spread"
+                    />
+                  )}
+                  {mostAgreedBooks.length > 1 && (
+                    <List
+                      data={mostAgreedBooks}
+                      title="Most Agreed-Upon Books"
+                      tooltip="Books with the closest agreement (lowest standard deviation) across member ratings."
+                      type="spread"
+                    />
+                  )}
                   <List
                     data={userAverageRatings}
                     title="Highest Average Rating"
                     tooltip="Users whose selected books have the highest average rating."
                   />
-                  {highestOwnBookRatings && (
+                  {ownPickBias.length > 0 && (
                     <List
-                      data={highestOwnBookRatings}
-                      title="Highest Own Book Ratings"
-                      tooltip="Users who gave the highest ratings for their own books."
+                      data={ownPickBias}
+                      title="Own Pick Bias"
+                      tooltip="Average difference between how a member rated their own picks and what the rest of the club gave those same books."
+                      type="bias"
                     />
                   )}
                 </div>
