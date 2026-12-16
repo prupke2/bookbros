@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Emoji from '../Emoji/Emoji';
 import './Tooltip.scss';
 
@@ -6,6 +7,11 @@ interface TooltipProps {
   content: string;
   emoji?: string;
 }
+
+const VIEWPORT_PADDING = 10;
+const ARROW_GAP = 10;
+const NAVBAR_SAFE_TOP = 58;
+const ARROW_EDGE_INSET = 14;
 
 const QuestionMarkIcon: React.FC = () => (
   <svg
@@ -23,18 +29,142 @@ const QuestionMarkIcon: React.FC = () => (
   </svg>
 );
 
-const Tooltip: React.FC<TooltipProps> = ({ content, emoji }) => (
-  <span className="tooltip">
-    {!emoji ? (
-      <QuestionMarkIcon />
-    ) : (
-      <Emoji emoji={emoji} ariaLabel="tooltip icon" classes="tooltip-icon" />
-    )}
-    <div className="tooltip-content above-tooltip">▲</div>
-    <div className="tooltip-content" aria-label="tooltip content">
-      {content}
-    </div>
-  </span>
-);
+const Tooltip: React.FC<TooltipProps> = ({ content, emoji }) => {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLSpanElement | null>(null);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const lastPointerTypeRef = useRef<string>('mouse');
+
+  const updatePosition = useCallback(() => {
+    const triggerEl = triggerRef.current;
+    const tooltipEl = tooltipRef.current;
+    if (!triggerEl || !tooltipEl) return;
+
+    const triggerRect = triggerEl.getBoundingClientRect();
+    if (triggerRect.bottom < 0 || triggerRect.top > window.innerHeight) {
+      setOpen(false);
+      return;
+    }
+
+    const tipRect = tooltipEl.getBoundingClientRect();
+    const triggerCenterX = triggerRect.left + triggerRect.width / 2;
+    const maxLeft = Math.max(
+      VIEWPORT_PADDING,
+      window.innerWidth - tipRect.width - VIEWPORT_PADDING,
+    );
+    const left = Math.min(
+      Math.max(triggerCenterX - tipRect.width / 2, VIEWPORT_PADDING),
+      maxLeft,
+    );
+    const maxArrowLeft = Math.max(ARROW_EDGE_INSET, tipRect.width - ARROW_EDGE_INSET);
+    const arrowLeft = Math.min(
+      Math.max(triggerCenterX - left, ARROW_EDGE_INSET),
+      maxArrowLeft,
+    );
+
+    const spaceBelow = window.innerHeight - triggerRect.bottom;
+    const spaceAbove = triggerRect.top - NAVBAR_SAFE_TOP;
+    const neededHeight = tipRect.height + ARROW_GAP + VIEWPORT_PADDING;
+    const placeAbove = spaceBelow < neededHeight && spaceAbove > spaceBelow;
+
+    const top = placeAbove
+      ? Math.max(VIEWPORT_PADDING, triggerRect.top - tipRect.height - ARROW_GAP)
+      : Math.min(
+          Math.max(VIEWPORT_PADDING, window.innerHeight - tipRect.height - VIEWPORT_PADDING),
+          triggerRect.bottom + ARROW_GAP,
+        );
+
+    tooltipEl.dataset.placement = placeAbove ? 'top' : 'bottom';
+    tooltipEl.style.setProperty('--tooltip-arrow-left', `${arrowLeft}px`);
+    tooltipEl.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+    tooltipEl.style.visibility = 'visible';
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    updatePosition();
+  }, [open, content, updatePosition]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (triggerRef.current && !triggerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+
+    window.addEventListener('scroll', updatePosition, { capture: true, passive: true });
+    window.addEventListener('resize', updatePosition, { passive: true });
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('scroll', updatePosition, { capture: true });
+      window.removeEventListener('resize', updatePosition);
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, updatePosition]);
+
+  return (
+    <span
+      ref={triggerRef}
+      className="tooltip"
+      tabIndex={0}
+      onPointerDown={(event) => {
+        lastPointerTypeRef.current = event.pointerType;
+      }}
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') {
+          setOpen(true);
+        }
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') {
+          setOpen(false);
+        }
+      }}
+      onClick={(event) => {
+        if (lastPointerTypeRef.current !== 'mouse') {
+          event.stopPropagation();
+          setOpen((prev) => !prev);
+        }
+      }}
+      onFocus={(event) => {
+        if (event.currentTarget.matches(':focus-visible')) {
+          setOpen(true);
+        }
+      }}
+      onBlur={() => setOpen(false)}
+    >
+      {!emoji ? (
+        <QuestionMarkIcon />
+      ) : (
+        <Emoji emoji={emoji} ariaLabel="tooltip icon" classes="tooltip-icon" />
+      )}
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={tooltipRef}
+            className="tooltip-content"
+            role="tooltip"
+            aria-label="tooltip content"
+            data-placement="bottom"
+          >
+            <div className="tooltip-arrow" aria-hidden="true" />
+            {content}
+          </div>,
+          document.body,
+        )}
+    </span>
+  );
+};
 
 export default Tooltip;

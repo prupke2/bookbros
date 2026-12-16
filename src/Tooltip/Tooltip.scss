@@ -1,8 +1,12 @@
 .tooltip {
     position: relative;
+    display: inline-flex;
+    align-items: center;
     padding: 3px 0 0;
     cursor: help;
     background: transparent;
+    vertical-align: middle;
+
     .tooltip-icon {
         background: transparent;
         padding: 0;
@@ -10,29 +14,44 @@
 }
 
 .tooltip-content {
-    display: none;
-    position: absolute;
-    top: 30px;
-    left: -96px;
-    padding: 5px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    pointer-events: none;
+    box-sizing: border-box;
+    padding: 6px 8px;
     border-radius: 4px;
-    width: 0;
-    font-size: 0.8rem;
     width: 220px;
+    max-width: calc(100vw - 20px);
+    font-family: var(--font1);
+    font-size: 0.8rem;
+    font-weight: normal;
+    line-height: 1.4;
+    text-align: center;
     background-color: black;
     color: white;
-    z-index: 5;
-    &.above-tooltip {
-        display: relative;
-        top: -7px;
-        left: -11px;
-        width: 0;
-        font-size: 3rem;
-        color: black;
-        background-color: transparent;
-    }
-}
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    z-index: 16;
+    will-change: transform;
 
-.tooltip:hover .tooltip-content {
-    display: block;
+    .tooltip-arrow {
+        position: absolute;
+        left: var(--tooltip-arrow-left, 50%);
+        transform: translateX(-50%);
+        width: 0;
+        height: 0;
+        border-left: 8px solid transparent;
+        border-right: 8px solid transparent;
+    }
+
+    &[data-placement='bottom'] .tooltip-arrow {
+        top: -9px;
+        border-bottom: 10px solid black;
+    }
+
+    &[data-placement='top'] .tooltip-arrow {
+        bottom: -9px;
+        border-top: 10px solid black;
+    }
 }
