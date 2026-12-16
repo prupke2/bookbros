@@ -70,15 +70,16 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
     book.awards,
   ]);
 
+  const isExpanded = isOpen || isEditing;
+
   const handleToggleOpen = () => {
-    setIsOpen((prev) => {
-      const next = !prev;
-      if (!next) {
-        setIsEditing(false);
-        setErrorMsg(null);
-      }
-      return next;
-    });
+    if (isExpanded) {
+      setIsOpen(false);
+      setIsEditing(false);
+      setErrorMsg(null);
+    } else {
+      setIsOpen(true);
+    }
   };
 
   const handleOpenEdit = () => {
@@ -121,6 +122,7 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
   };
 
   const genderListId = `gender-options-${book.id}`;
+  const panelId = `book-metadata-panel-${book.id}`;
 
   return (
     <div className="book-metadata-wrapper">
@@ -128,13 +130,16 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
         type="button"
         className="edit-metadata-link"
         onClick={handleToggleOpen}
-        aria-expanded={isOpen}
+        aria-expanded={isExpanded}
+        aria-controls={panelId}
       >
-        {isOpen ? 'Hide metadata' : 'Edit metadata'}
+        {isExpanded ? 'Hide metadata' : 'Show metadata'}
       </button>
 
-      {isOpen && (
-        <div className="book-metadata-panel">
+      <div
+        id={panelId}
+        className={`book-metadata-panel ${isExpanded ? 'book-metadata-panel--open' : ''}`}
+      >
           {!isEditing ? (
             <>
               <div className="book-metadata-rows">
@@ -193,7 +198,7 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
                   className="rounded-link small-link add-metadata-btn"
                   onClick={handleOpenEdit}
                 >
-                  Add metadata
+                  Edit
                 </button>
               </div>
             </>
@@ -326,8 +331,7 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
               </div>
             </form>
           )}
-        </div>
-      )}
+      </div>
     </div>
   );
 };

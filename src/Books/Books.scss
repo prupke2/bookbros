@@ -352,6 +352,7 @@ ul.books-list {
 	}
 	> li > section {
 		width: 100%;
+		align-items: center;
 		gap: 50px;
 		padding: 0 20px;
 		box-sizing: border-box;
@@ -737,7 +738,7 @@ figcaption:hover div.rating-title {
 	justify-content: center;
 	align-items: center;
 	width: 50vw;
-	margin-top: 40px;
+	margin: 40px 0;
 	ul:first-child {
 		margin: 5px auto;
 		text-align: center;
@@ -844,6 +845,7 @@ section {
 }
 
 .edit-metadata-link {
+	display: none;
 	background: transparent;
 	border: none;
 	color: var(--main);
@@ -865,14 +867,13 @@ section {
 .book-metadata-panel {
 	width: 100%;
 	max-width: 360px;
-	margin-top: 8px;
+	margin-top: 0;
 	padding: 10px 14px;
 	box-sizing: border-box;
 	border: 1px solid rgba(107, 209, 251, 0.4);
 	border-radius: 8px;
 	background: rgba(0, 0, 0, 0.45);
 	font-size: 0.85rem;
-	animation: metadataExpand 0.18s ease-out;
 }
 
 @keyframes metadataExpand {
@@ -1132,6 +1133,17 @@ input[type='range'] {
 		max-width: 100%;
 		margin: 20px auto 0;
 		box-sizing: border-box;
+	}
+	.edit-metadata-link {
+		display: inline-block;
+	}
+	.book-metadata-panel {
+		display: none;
+		margin-top: 8px;
+		&.book-metadata-panel--open {
+			display: block;
+			animation: metadataExpand 0.18s ease-out;
+		}
 	}
 	.form-show {
 		width: 100%;
