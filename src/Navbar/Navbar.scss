@@ -139,7 +139,8 @@ nav {
 		justify-content: space-around;
 	}
 	nav ul li.nav-links ul li .nav-button {
-		padding: 0 10px 0 0;
+		padding: 0 10px;
+		border-radius: 4px;
 		.nav-tab-name {
 			display: none;
 		}
