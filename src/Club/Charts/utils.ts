@@ -545,7 +545,7 @@ export function getLibraryMetadataInsights(
     ),
     debutStatus: buildBreakdown(books, ratings, (b) => {
       if (b.debutNovel === true) return 'Debut Novel';
-      if (b.debutNovel === false) return 'Not a Debut';
+      if (b.debutNovel === false) return 'Non-Debut Novel';
       return 'Unspecified';
     }),
     ...(() => {
