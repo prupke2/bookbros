@@ -1,6 +1,8 @@
 .scatterplot-chart-wrapper {
 	margin: 80px 10px;
-	min-width: 430px;
+	width: calc(100% - 20px);
+	max-width: calc(100% - 20px);
+	min-width: 0;
 	height: 600px;
 	position: relative;
 	display: flex;
@@ -10,22 +12,37 @@
 	background: var(--gradient-light);
 	color: black;
 	border-radius: 8px;
-	overflow-y: hidden !important;
-	overflow-x: auto !important;
+	overflow: visible;
 	box-sizing: border-box;
 	.scatterplot-chart-canvas {
 		flex: 1 1 auto;
+		min-width: 0;
 		min-height: 0;
 		max-height: 100%;
-		width: 95vw !important;
-		overflow-y: hidden !important;
-		height: 100% !important;
+		width: 100%;
+		overflow: visible;
+		height: 100%;
 	}
 }
 
-@media screen and (max-width: 800px) { 
+.scatterplot-tooltip-portal {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 15;
+	pointer-events: none;
+	will-change: transform;
+}
+
+@media screen and (max-width: 800px) {
 	.scatterplot-chart-wrapper {
-		overflow-x: scroll;
-		max-width: fit-content;
+		margin: 70px 10px 24px;
+		height: 460px;
+		overflow: hidden;
+		align-items: flex-start;
+		.scatterplot-chart-canvas {
+			min-width: 0;
+			width: 100%;
+		}
 	}
 }

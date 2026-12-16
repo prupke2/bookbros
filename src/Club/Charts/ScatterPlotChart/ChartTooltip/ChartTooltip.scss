@@ -1,11 +1,22 @@
 aside.tooltip-wrapper {
 	background: var(--gradient-light);
+	color: black;
+	font-family: var(--font1);
 	width: 200px !important;
-	padding: 5px;
+	padding: 6px;
 	border-radius: 4px;
 	font-size: 0.8rem;
+	box-sizing: border-box;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+	position: relative;
+	z-index: 15;
 	> div {
 		margin: 4px 0;
+		&::after {
+			content: '';
+			display: table;
+			clear: both;
+		}
 	}
 }
 

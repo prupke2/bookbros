@@ -511,10 +511,17 @@ export function getLibraryMetadataInsights(
 }
 
 export const mobileUser =
-  typeof window !== 'undefined' ? window.screen.width < 800 : false;
+  typeof window !== 'undefined' ? window.innerWidth <= 800 : false;
 
-export const getLegends = (data: ScatterSeries[]): LegendProps[] => {
+export const getLegends = (
+  data: ScatterSeries[],
+  isMobile = mobileUser,
+): LegendProps[] => {
   const itemCount = data?.length ?? 0;
+  const mobileItemWidth = Math.max(
+    46,
+    Math.min(60, Math.floor(310 / Math.max(1, itemCount))),
+  );
   const legendProps: Omit<
     LegendProps,
     'translateY' | 'symbolSize' | 'itemsSpacing' | 'itemHeight'
@@ -523,7 +530,7 @@ export const getLegends = (data: ScatterSeries[]): LegendProps[] => {
     direction: 'row',
     translateX: -35,
     justify: false,
-    itemWidth: mobileUser ? 60 : 75,
+    itemWidth: isMobile ? mobileItemWidth : 75,
     itemDirection: 'left-to-right',
     symbolShape: 'circle',
     effects: [
@@ -541,8 +548,8 @@ export const getLegends = (data: ScatterSeries[]): LegendProps[] => {
       {
         ...legendProps,
         translateY: -50,
-        symbolSize: 18,
-        itemsSpacing: 15,
+        symbolSize: isMobile ? 14 : 18,
+        itemsSpacing: isMobile ? 8 : 15,
         itemHeight: 25,
       },
     ];
@@ -552,8 +559,8 @@ export const getLegends = (data: ScatterSeries[]): LegendProps[] => {
     {
       ...legendProps,
       translateY: -40,
-      symbolSize: 14,
-      itemsSpacing: 5,
+      symbolSize: isMobile ? 12 : 14,
+      itemsSpacing: isMobile ? 3 : 5,
       itemHeight: 20,
     },
   ];
