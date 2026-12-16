@@ -111,6 +111,21 @@
         },
         "recordedAtMs": {
           "type": "integer"
+        },
+        "awards": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Comma-separated notable literary awards won by the book."
+        },
+        "debutNovel": {
+          "type": "boolean",
+          "description": "Whether the book is the author's debut novel."
+        },
+        "pickType": {
+          "type": "string",
+          "enum": ["reread", "blind_pick"],
+          "maxLength": 20,
+          "description": "Whether the pick was a reread or a blind pick for the nominator."
         }
       },
       "required": [
@@ -171,6 +186,10 @@
         "updatedAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "didNotFinish": {
+          "type": "boolean",
+          "description": "Whether the member did not finish reading the book."
         }
       },
       "required": [

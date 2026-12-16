@@ -69,7 +69,7 @@ service cloud.firestore {
           'genre', 'rating', 'ratingCount', 'memberFeedback', 'coverUrl',
           'description', 'pageCount', 'publishedDate', 'language',
           'publisher', 'authorGender', 'countryOfOrigin', 'isCurrent', 'createdAt',
-          'recordedAtMs'
+          'recordedAtMs', 'awards', 'debutNovel', 'pickType'
         ]) &&
         isValidId(data.clubId) &&
         data.clubId.size() <= 64 &&
@@ -115,7 +115,10 @@ service cloud.firestore {
         data.countryOfOrigin.size() <= 80 &&
         data.isCurrent is bool &&
         data.createdAt is timestamp &&
-        (!('recordedAtMs' in data) || (data.recordedAtMs is int && data.recordedAtMs >= 0));
+        (!('recordedAtMs' in data) || (data.recordedAtMs is int && data.recordedAtMs >= 0)) &&
+        (!('awards' in data) || (data.awards is string && data.awards.size() <= 300)) &&
+        (!('debutNovel' in data) || data.debutNovel is bool) &&
+        (!('pickType' in data) || (data.pickType is string && data.pickType.size() <= 20 && data.pickType in ['reread', 'blind_pick']));
     }
 
     function isValidRating(data) {
@@ -123,7 +126,7 @@ service cloud.firestore {
           'clubId', 'bookId', 'memberName', 'score', 'feedback', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'clubId', 'bookId', 'memberName', 'score', 'feedback', 'createdAt', 'updatedAt'
+          'clubId', 'bookId', 'memberName', 'score', 'feedback', 'createdAt', 'updatedAt', 'didNotFinish'
         ]) &&
         isValidId(data.clubId) &&
         data.clubId.size() <= 64 &&
@@ -138,7 +141,8 @@ service cloud.firestore {
         data.feedback is string &&
         data.feedback.size() <= 1000 &&
         data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
+        data.updatedAt is timestamp &&
+        (!('didNotFinish' in data) || data.didNotFinish is bool);
     }
 
     // --- Collection Rules ---
@@ -180,7 +184,7 @@ service cloud.firestore {
           clubExists(clubId) && (
             incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'ratingCount', 'memberFeedback']) ||
             incoming().diff(existing()).affectedKeys().hasOnly(['isCurrent']) ||
-            incoming().diff(existing()).affectedKeys().hasOnly(['authorGender', 'countryOfOrigin', 'genre', 'language', 'publishedDate']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['authorGender', 'countryOfOrigin', 'genre', 'language', 'publishedDate', 'awards', 'debutNovel', 'pickType']) ||
             incoming().diff(existing()).affectedKeys().hasOnly(['recordedAtMs'])
           );
         allow delete: if isValidId(clubId) && isValidId(bookId) && clubExists(clubId);
@@ -207,7 +211,7 @@ service cloud.firestore {
           incoming().memberName == existing().memberName &&
           incoming().createdAt == existing().createdAt &&
           incoming().updatedAt == request.time &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['score', 'feedback', 'updatedAt']) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['score', 'feedback', 'didNotFinish', 'updatedAt']) &&
           clubExists(clubId);
         allow delete: if isValidId(clubId) && isValidId(ratingId) && clubExists(clubId);
       }
