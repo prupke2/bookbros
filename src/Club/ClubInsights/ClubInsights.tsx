@@ -5,26 +5,32 @@ import {
   getLibraryMetadataInsights,
   getMemberParticipationStats,
   type MetadataBreakdownItem,
+  type ScatterSeries,
 } from '../Charts/utils';
 import {
+  getAwardsLeaderboard,
   getBiggestHotTakes,
   getClubTrends,
   getContrarianScores,
+  getDnfStats,
   getEnrichedMemberStats,
   getFanClubStats,
   getRepeatAuthors,
   getTastePairs,
   type CountedLabel,
 } from '../Charts/statsUtils';
-
+import ClubTrendsChart from './ClubTrendsChart';
+import ClubWorldMap from './ClubWorldMap';
+import RatingDistributionCard from './RatingDistributionCard';
 import type { Book, Rating } from '../../types';
 import './ClubInsights.scss';
-import ClubWorldMap from './ClubWorldMap';
-import ClubTrendsChart from './ClubTrendsChart';
 
 interface ClubInsightsProps {
   books: Book[];
   ratings: Rating[];
+  memberNames: string[];
+  scatterData: ScatterSeries[];
+  scatterMean: string;
 }
 
 const formatSigned = (value: number): string =>
@@ -53,41 +59,81 @@ const formatCountedList = (
     .join(', ');
 };
 
+const formatPickTypeTooltip = (
+  rereadTitles: string[],
+  blindPickTitles: string[],
+): string => {
+  const parts: string[] = [];
+  if (rereadTitles.length > 0) {
+    parts.push(`Rereads (${rereadTitles.length}): ${rereadTitles.join(', ')}`);
+  }
+  if (blindPickTitles.length > 0) {
+    parts.push(
+      `Blind picks (${blindPickTitles.length}): ${blindPickTitles.join(', ')}`,
+    );
+  }
+  if (parts.length === 0) {
+    return "Tagged rereads vs. blind picks among this member's selections. None tagged yet.";
+  }
+  return parts.join(' · ');
+};
+
 const BreakdownCard: React.FC<{
   title: string;
   items: MetadataBreakdownItem[];
-}> = ({ title, items }) => {
+  tooltip?: string;
+  subtitle?: string;
+  emptyMessage?: string;
+}> = ({ title, items, tooltip, subtitle, emptyMessage }) => {
   const maxCount = Math.max(1, ...items.map((item) => item.count));
 
   return (
     <div className="insight-card">
-      <h4>{title}</h4>
-      <ul className="breakdown-list">
-        {items.map((item) => (
-          <li key={item.label} className="breakdown-row">
-            <div className="breakdown-row-top">
-              <span className="breakdown-label">{item.label}</span>
-              <span className="breakdown-meta">
-                <span className="breakdown-count">
-                  {item.count} {item.count === 1 ? 'book' : 'books'} ({item.pct}%)
+      {tooltip ? (
+        <div className="card-header-with-tooltip">
+          <h4>{title}</h4>
+          <Tooltip content={tooltip} />
+        </div>
+      ) : (
+        <h4>{title}</h4>
+      )}
+      {subtitle && <div className="breakdown-subtitle">{subtitle}</div>}
+      {items.length === 0 && emptyMessage ? (
+        <div className="stats-empty-note">{emptyMessage}</div>
+      ) : (
+        <ul className="breakdown-list">
+          {items.map((item) => (
+            <li key={item.label} className="breakdown-row">
+              <div className="breakdown-row-top">
+                <span className="breakdown-label">{item.label}</span>
+                <span className="breakdown-meta">
+                  <span className="breakdown-count">
+                    {item.count} {item.count === 1 ? 'book' : 'books'} ({item.pct}%)
+                  </span>
+                  <AverageRating averageRating={item.avgRating} />
                 </span>
-                <AverageRating averageRating={item.avgRating} />
-              </span>
-            </div>
-            <div className="progress-track">
-              <div
-                className="progress-fill"
-                style={{ width: `${Math.max(4, Math.round((item.count / maxCount) * 100))}%` }}
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
+              </div>
+              <div className="progress-track">
+                <div
+                  className="progress-fill"
+                  style={{ width: `${Math.max(4, Math.round((item.count / maxCount) * 100))}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 };
 
-const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
+const ClubInsights: React.FC<ClubInsightsProps> = ({
+  books,
+  ratings,
+  memberNames,
+  scatterData,
+  scatterMean,
+}) => {
   const [expandedMembers, setExpandedMembers] = useState<Record<string, boolean>>({});
 
   const {
@@ -100,6 +146,8 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
     fanClub,
     trends,
     repeatAuthors,
+    awardsLeaderboard,
+    dnfStats,
   } = useMemo(() => {
     const baseMembers = getMemberParticipationStats(books, ratings);
     const pairs = getTastePairs(books, ratings);
@@ -116,6 +164,8 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
       fanClub: fans,
       trends: getClubTrends(books, ratings),
       repeatAuthors: getRepeatAuthors(books, ratings),
+      awardsLeaderboard: getAwardsLeaderboard(books, ratings),
+      dnfStats: getDnfStats(books, ratings),
     };
   }, [books, ratings]);
 
@@ -128,7 +178,8 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
     (tastePairs.twins.length > 0 ||
       contrarians.length > 0 ||
       hotTakes.length > 0 ||
-      fanClub.length > 0);
+      fanClub.length > 0 ||
+      dnfStats.totalDnfs > 0);
 
   const toggleMemberBooks = (memberName: string) => {
     setExpandedMembers((prev) => ({
@@ -139,6 +190,15 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
 
   return (
     <div className="club-insights-container">
+      {ratings.length > 0 && (
+        <div className="club-distribution-row">
+          <RatingDistributionCard
+            ratings={ratings}
+            memberNames={memberNames}
+          />
+        </div>
+      )}
+
       {/* Member Participation */}
       <section className="club-insight-section">
         <div className="list-title-wrapper">
@@ -181,9 +241,19 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
                   <span className="big-name">
                     <span className="name">{member.name}</span>
                   </span>
-                  <span className="participation-badge">
-                    {member.participationPct}% rated
-                  </span>
+                  <div className="participation-badges">
+                    {entry.dnfCount > 0 && (
+                      <span className="dnf-member-badge">
+                        {entry.dnfCount} DNF
+                        <Tooltip
+                          content={`Did not finish: ${entry.dnfTitles.join(', ')}`}
+                        />
+                      </span>
+                    )}
+                    <span className="participation-badge">
+                      {member.participationPct}% rated
+                    </span>
+                  </div>
                 </div>
 
                 <div className="progress-track">
@@ -325,6 +395,60 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
                       </div>
                       <span className="metric-value metric-value--text">
                         {formatGenderAvgPair(entry.avgGivenFemale, entry.avgGivenMale)}
+                      </span>
+                    </div>
+                    <div className="metric-item">
+                      <div className="metric-label-row">
+                        <span className="metric-label">Award Winners</span>
+                        <Tooltip
+                          content={
+                            entry.awardWinnersPct === null
+                              ? 'No picks yet.'
+                              : entry.awardWinnerTitles.length > 0
+                                ? `${entry.awardWinnerTitles.length} of ${member.booksPicked} picks: ${entry.awardWinnerTitles.join(', ')}`
+                                : 'None — no recorded award wins among their picks.'
+                          }
+                        />
+                      </div>
+                      <span className="metric-value">
+                        {entry.awardWinnersPct !== null
+                          ? `${entry.awardWinnersPct}%`
+                          : 'N/A'}
+                      </span>
+                    </div>
+                    <div className="metric-item">
+                      <div className="metric-label-row">
+                        <span className="metric-label">Debut Novels</span>
+                        <Tooltip
+                          content={
+                            entry.debutNovelsPct === null
+                              ? 'No debut novel metadata yet.'
+                              : entry.debutNovelTitles.length > 0
+                                ? `${entry.debutNovelTitles.length} of ${entry.debutKnownCount} picks: ${entry.debutNovelTitles.join(', ')}`
+                                : 'None — no debut novel picks yet.'
+                          }
+                        />
+                      </div>
+                      <span className="metric-value">
+                        {entry.debutNovelsPct !== null
+                          ? `${entry.debutNovelsPct}%`
+                          : 'N/A'}
+                      </span>
+                    </div>
+                    <div className="metric-item">
+                      <div className="metric-label-row">
+                        <span className="metric-label">Reread / Blind</span>
+                        <Tooltip
+                          content={formatPickTypeTooltip(
+                            entry.rereadTitles,
+                            entry.blindPickTitles,
+                          )}
+                        />
+                      </div>
+                      <span className="metric-value metric-value--text">
+                        {entry.rereadCount > 0 || entry.blindPickCount > 0
+                          ? `${entry.rereadCount} / ${entry.blindPickCount}`
+                          : 'N/A'}
                       </span>
                     </div>
                   </div>
@@ -665,6 +789,84 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
               </div>
             </div>
           )}
+          <div className="insight-card full-width-card dnf-card">
+            <div className="card-header-with-tooltip">
+              <h4>Did Not Finish (DNF)</h4>
+              <Tooltip content='Tracks ratings marked as "Did not finish", comparing completion rate and average scores for finished vs. unfinished reads.' />
+            </div>
+            {dnfStats.totalDnfs === 0 ? (
+              <div className="stats-empty-note">
+                No unfinished books recorded yet — tick &ldquo;Did not finish&rdquo; on a
+                rating to track DNF stats.
+              </div>
+            ) : (
+              <>
+                <div className="dnf-summary-strip">
+                  <div className="dnf-summary-item">
+                    <span className="dnf-summary-label">Completion Rate</span>
+                    <span className="dnf-summary-value">
+                      {dnfStats.completionRatePct !== null
+                        ? `${dnfStats.completionRatePct}%`
+                        : 'N/A'}
+                    </span>
+                  </div>
+                  <div className="dnf-summary-item">
+                    <span className="dnf-summary-label">Total DNFs</span>
+                    <span className="dnf-summary-value">{dnfStats.totalDnfs}</span>
+                  </div>
+                  <div className="dnf-summary-item">
+                    <span className="dnf-summary-label">Finished / DNF Avg</span>
+                    <span className="dnf-summary-value">
+                      {formatGenderAvgPair(dnfStats.finishedAvg, dnfStats.dnfAvg)}
+                    </span>
+                  </div>
+                </div>
+                <div className="dnf-columns">
+                  <div className="dnf-column">
+                    <div className="dnf-column-title">Most DNF&rsquo;d Books</div>
+                    <div className="stats-scroll-list">
+                      {dnfStats.byBook.map((item) => (
+                        <div key={item.id} className="stats-row">
+                          <div className="stats-row-main">
+                            <div className="repeat-label">
+                              {item.title}{' '}
+                              <span className="repeat-count">
+                                ({item.dnfCount}/{item.ratingCount} · {item.dnfPct}%)
+                              </span>
+                            </div>
+                            <div className="repeat-titles">
+                              {item.members.join(', ')}
+                            </div>
+                          </div>
+                          <div className="stats-row-right">
+                            <AverageRating averageRating={item.averageRating} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="dnf-column">
+                    <div className="dnf-column-title">DNFs by Member</div>
+                    <div className="stats-scroll-list">
+                      {dnfStats.byMember.map((item) => (
+                        <div key={item.name} className="stats-row">
+                          <div className="stats-row-main">
+                            <span className="name opaque-background">{item.name}</span>
+                            <div className="repeat-titles">
+                              {item.titles.join(' · ')}
+                            </div>
+                          </div>
+                          <span className="dnf-count-badge">
+                            {item.dnfCount} ({item.dnfPct}%)
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </section>
       )}
 
@@ -672,7 +874,7 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
       <section className="club-insight-section">
         <div className="list-title-wrapper">
           <h3>Library &amp; Metadata Insights</h3>
-          <Tooltip content="World map and breakdowns across genres, author gender, country of origin, languages, and publication decades." />
+          <Tooltip content="World map and breakdowns across genres, author gender, awards, debut novels, reread vs. blind picks, country of origin, languages, and publication decades." />
         </div>
 
         <ClubWorldMap books={books} ratings={ratings} />
@@ -680,14 +882,65 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
         <div className="insights-cards-grid">
           <BreakdownCard title="Genres" items={metadata.genres} />
           <BreakdownCard title="Author Gender" items={metadata.authorGenders} />
+          <BreakdownCard
+            title="Award Winners"
+            items={metadata.awardStatus}
+            tooltip="Compares books with at least one recorded literary award win against books without recorded awards, alongside average club ratings."
+          />
+          <BreakdownCard
+            title="Debut Novels"
+            items={metadata.debutStatus}
+            tooltip="Compares authors' debut novels against later novels, memoirs, short-story collections, and non-fiction."
+          />
           <BreakdownCard title="Country of Origin" items={metadata.countries} />
           <BreakdownCard title="Languages" items={metadata.languages} />
           <BreakdownCard title="Publication Decades" items={metadata.decades} />
+          <BreakdownCard
+            title="Reread vs. Blind Pick"
+            items={metadata.pickTypes}
+            tooltip="Compares rereads (previously read by the picker) against blind picks among tagged books."
+            subtitle={
+              metadata.taggedPickTypeCount > 0
+                ? `${metadata.taggedPickTypeCount} of ${metadata.totalBooks} books tagged`
+                : undefined
+            }
+            emptyMessage="No picks tagged yet — edit a book's metadata to mark it as a Reread or Blind Pick."
+          />
+          <div className="insight-card">
+            <div className="card-header-with-tooltip">
+              <h4>Awards Won</h4>
+              <Tooltip content="Literary awards won by books in your club's library, sorted by number of winning books." />
+            </div>
+            {awardsLeaderboard.length === 0 ? (
+              <div className="stats-empty-note">No book awards recorded yet.</div>
+            ) : (
+              <div className="stats-scroll-list">
+                {awardsLeaderboard.map((item) => (
+                  <div key={item.label} className="stats-row repeat-row">
+                    <div className="stats-row-main">
+                      <div className="repeat-label">
+                        {item.label}{' '}
+                        <span className="repeat-count">({item.count})</span>
+                      </div>
+                      <div className="repeat-titles">{item.titles.join(' · ')}</div>
+                    </div>
+                    <div className="stats-row-right">
+                      <AverageRating averageRating={item.avgRating} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
       {/* Bottom: Club Trends Over Time */}
-      <ClubTrendsChart trends={trends} />
+      <ClubTrendsChart
+        trends={trends}
+        scatterData={scatterData}
+        scatterMean={scatterMean}
+      />
 
       {/* Bottom: Repeat Authors */}
       <section className="club-insight-section">

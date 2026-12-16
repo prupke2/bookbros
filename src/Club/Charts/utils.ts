@@ -72,6 +72,10 @@ export interface LibraryMetadataInsights {
   countries: MetadataBreakdownItem[];
   languages: MetadataBreakdownItem[];
   decades: MetadataBreakdownItem[];
+  awardStatus: MetadataBreakdownItem[];
+  debutStatus: MetadataBreakdownItem[];
+  pickTypes: MetadataBreakdownItem[];
+  taggedPickTypeCount: number;
 }
 
 export function getEffectiveBookAverage(book: Book, ratings: Rating[]): number | null {
@@ -386,6 +390,21 @@ export function formatLanguageLabel(rawLang: string): string {
   return clean.toUpperCase();
 }
 
+export function parseAwardsList(raw?: string): string[] {
+  if (!raw) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(',')) {
+    const clean = part.trim().replace(/\s+/g, ' ');
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+  }
+  return out;
+}
+
 function parsePublishedYear(rawDate: string): number | null {
   const match = rawDate?.match(/(?:^|\D)(1[0-9]{3}|20[0-9]{2})(?!\d)/);
   if (!match) return null;
@@ -519,6 +538,30 @@ export function getLibraryMetadataInsights(
       const decade = Math.floor(y / 10) * 10;
       return `${decade}s`;
     }),
+    awardStatus: buildBreakdown(books, ratings, (b) =>
+      parseAwardsList(b.awards).length > 0
+        ? 'Award-Winning'
+        : 'No Recorded Awards',
+    ),
+    debutStatus: buildBreakdown(books, ratings, (b) => {
+      if (b.debutNovel === true) return 'Debut Novel';
+      if (b.debutNovel === false) return 'Not a Debut';
+      return 'Unspecified';
+    }),
+    ...(() => {
+      const tagged = books.filter(
+        (b) => b.pickType === 'reread' || b.pickType === 'blind_pick',
+      );
+      return {
+        taggedPickTypeCount: tagged.length,
+        pickTypes:
+          tagged.length > 0
+            ? buildBreakdown(tagged, ratings, (b) =>
+                b.pickType === 'reread' ? 'Reread' : 'Blind Pick',
+              )
+            : [],
+      };
+    })(),
   };
 }
 

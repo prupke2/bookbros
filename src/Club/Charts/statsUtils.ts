@@ -4,6 +4,7 @@ import {
   getEffectiveBookAverage,
   getMeanOfListOfFloats,
   normalizeAuthorGender,
+  parseAwardsList,
   type MemberParticipationStat,
   type MemberPickedBook,
 } from './utils';
@@ -123,10 +124,50 @@ export interface MemberEnrichedStat {
   topGenre: string | null;
   avgGivenFemale: number | null;
   avgGivenMale: number | null;
+  awardWinnersPct: number | null;
+  awardWinnerTitles: string[];
+  debutNovelsPct: number | null;
+  debutNovelTitles: string[];
+  debutKnownCount: number;
+  rereadCount: number;
+  blindPickCount: number;
+  rereadTitles: string[];
+  blindPickTitles: string[];
+  dnfCount: number;
+  dnfTitles: string[];
   favoritePicker: FanRelation | null;
   biggestFan: FanRelation | null;
   bookTwin: MemberTasteMatch | null;
   bookRival: MemberTasteMatch | null;
+}
+
+export interface DnfBookItem {
+  id: string;
+  title: string;
+  author: string;
+  dnfCount: number;
+  ratingCount: number;
+  dnfPct: number;
+  members: string[];
+  averageRating: number | null;
+}
+
+export interface DnfMemberItem {
+  name: string;
+  dnfCount: number;
+  ratingCount: number;
+  dnfPct: number;
+  titles: string[];
+}
+
+export interface DnfStatsResult {
+  totalRatings: number;
+  totalDnfs: number;
+  completionRatePct: number | null;
+  finishedAvg: number | null;
+  dnfAvg: number | null;
+  byBook: DnfBookItem[];
+  byMember: DnfMemberItem[];
 }
 
 export interface YearlyTrendItem {
@@ -722,10 +763,22 @@ export function getEnrichedMemberStats(
   fanClub: FanClubEntry[],
   tastePairs: TastePairsResult,
 ): MemberEnrichedStat[] {
-  const { bookByKey, scoresByMember } = buildClubIndex(books, ratings);
+  const { bookByKey, ratingsByBookId, scoresByMember } = buildClubIndex(books, ratings);
   const fanByKey = new Map<string, FanClubEntry>();
   for (const entry of fanClub) {
     fanByKey.set(normalizeNameKey(entry.name), entry);
+  }
+
+  const dnfTitlesByMember = new Map<string, string[]>();
+  for (const book of books) {
+    const entries = ratingsByBookId.get(book.id) ?? [];
+    for (const entry of entries) {
+      if (entry.rating.didNotFinish) {
+        const list = dnfTitlesByMember.get(entry.memberKey) ?? [];
+        list.push(book.title);
+        dnfTitlesByMember.set(entry.memberKey, list);
+      }
+    }
   }
 
   const picksByMember = new Map<string, Book[]>();
@@ -822,6 +875,32 @@ export function getEnrichedMemberStats(
       }
     }
 
+    const awardWinnerTitles: string[] = [];
+    const debutNovelTitles: string[] = [];
+    let debutKnownCount = 0;
+    const rereadTitles: string[] = [];
+    const blindPickTitles: string[] = [];
+    for (const book of picks) {
+      if (parseAwardsList(book.awards).length > 0) {
+        awardWinnerTitles.push(book.title);
+      }
+      if (typeof book.debutNovel === 'boolean') {
+        debutKnownCount += 1;
+        if (book.debutNovel) debutNovelTitles.push(book.title);
+      }
+      if (book.pickType === 'reread') rereadTitles.push(book.title);
+      else if (book.pickType === 'blind_pick') blindPickTitles.push(book.title);
+    }
+    const awardWinnersPct = picks.length
+      ? Math.round((awardWinnerTitles.length / picks.length) * 100)
+      : null;
+    const debutNovelsPct = debutKnownCount
+      ? Math.round((debutNovelTitles.length / debutKnownCount) * 100)
+      : null;
+    const dnfTitles = [...(dnfTitlesByMember.get(key) ?? [])].sort((a, b) =>
+      a.localeCompare(b),
+    );
+
     const fanEntry = fanByKey.get(key);
     const pairEntry = tastePairs.byMember.get(key);
 
@@ -842,6 +921,17 @@ export function getEnrichedMemberStats(
       avgGivenMale: maleScoresGiven.length
         ? roundTo(getMeanOfListOfFloats(maleScoresGiven), 2)
         : null,
+      awardWinnersPct,
+      awardWinnerTitles: awardWinnerTitles.sort((a, b) => a.localeCompare(b)),
+      debutNovelsPct,
+      debutNovelTitles: debutNovelTitles.sort((a, b) => a.localeCompare(b)),
+      debutKnownCount,
+      rereadCount: rereadTitles.length,
+      blindPickCount: blindPickTitles.length,
+      rereadTitles: rereadTitles.sort((a, b) => a.localeCompare(b)),
+      blindPickTitles: blindPickTitles.sort((a, b) => a.localeCompare(b)),
+      dnfCount: dnfTitles.length,
+      dnfTitles,
       favoritePicker: fanEntry?.favoritePicker ?? null,
       biggestFan: fanEntry?.biggestFan ?? null,
       bookTwin: pairEntry?.twin ?? null,
@@ -1004,6 +1094,141 @@ export function getRepeatAuthors(
   ratings: Rating[],
 ): RepeatEntityItem[] {
   return buildRepeats(books, ratings, (b) => b.author);
+}
+
+export function getAwardsLeaderboard(
+  books: Book[],
+  ratings: Rating[],
+): RepeatEntityItem[] {
+  const groups = new Map<
+    string,
+    { label: string; ratingSum: number; ratedCount: number; titles: string[] }
+  >();
+
+  for (const book of books) {
+    const awards = parseAwardsList(book.awards);
+    if (awards.length === 0) continue;
+    const avg = getEffectiveBookAverage(book, ratings);
+    for (const award of awards) {
+      const key = award.toLowerCase();
+      let group = groups.get(key);
+      if (!group) {
+        group = { label: award, ratingSum: 0, ratedCount: 0, titles: [] };
+        groups.set(key, group);
+      } else if (
+        group.label === group.label.toLowerCase() &&
+        award !== award.toLowerCase()
+      ) {
+        group.label = award;
+      }
+      group.titles.push(book.title);
+      if (avg !== null) {
+        group.ratingSum += avg;
+        group.ratedCount += 1;
+      }
+    }
+  }
+
+  return Array.from(groups.values())
+    .map((g) => ({
+      label: g.label,
+      count: g.titles.length,
+      avgRating:
+        g.ratedCount > 0 ? roundTo(g.ratingSum / g.ratedCount, 2) : null,
+      titles: [...g.titles].sort((a, b) => a.localeCompare(b)),
+    }))
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        (b.avgRating ?? -1) - (a.avgRating ?? -1) ||
+        a.label.localeCompare(b.label),
+    );
+}
+
+export function getDnfStats(books: Book[], ratings: Rating[]): DnfStatsResult {
+  const { ratingsByBookId } = buildClubIndex(books, ratings);
+  const finishedScores: number[] = [];
+  const dnfScores: number[] = [];
+  const byBook: DnfBookItem[] = [];
+  const memberTotals = new Map<
+    string,
+    { name: string; ratingCount: number; titles: string[] }
+  >();
+
+  for (const book of books) {
+    const entries = ratingsByBookId.get(book.id) ?? [];
+    const dnfMembers: string[] = [];
+    for (const entry of entries) {
+      let mem = memberTotals.get(entry.memberKey);
+      if (!mem) {
+        mem = { name: entry.displayName, ratingCount: 0, titles: [] };
+        memberTotals.set(entry.memberKey, mem);
+      }
+      mem.ratingCount += 1;
+      if (entry.rating.didNotFinish) {
+        dnfScores.push(entry.rating.score);
+        dnfMembers.push(entry.displayName);
+        mem.titles.push(book.title);
+      } else {
+        finishedScores.push(entry.rating.score);
+      }
+    }
+    if (dnfMembers.length > 0) {
+      byBook.push({
+        id: book.id,
+        title: book.title,
+        author: book.author,
+        dnfCount: dnfMembers.length,
+        ratingCount: entries.length,
+        dnfPct: Math.round((dnfMembers.length / entries.length) * 100),
+        members: dnfMembers.sort((a, b) => a.localeCompare(b)),
+        averageRating: getEffectiveBookAverage(book, ratings),
+      });
+    }
+  }
+
+  const byMember: DnfMemberItem[] = Array.from(memberTotals.values())
+    .filter((m) => m.titles.length > 0)
+    .map((m) => ({
+      name: m.name,
+      dnfCount: m.titles.length,
+      ratingCount: m.ratingCount,
+      dnfPct: Math.round((m.titles.length / m.ratingCount) * 100),
+      titles: [...m.titles].sort((a, b) => a.localeCompare(b)),
+    }))
+    .sort(
+      (a, b) =>
+        b.dnfCount - a.dnfCount ||
+        b.dnfPct - a.dnfPct ||
+        a.name.localeCompare(b.name),
+    );
+
+  byBook.sort(
+    (a, b) =>
+      b.dnfCount - a.dnfCount ||
+      b.dnfPct - a.dnfPct ||
+      a.title.localeCompare(b.title),
+  );
+
+  const totalRatings = finishedScores.length + dnfScores.length;
+  const totalDnfs = dnfScores.length;
+
+  return {
+    totalRatings,
+    totalDnfs,
+    completionRatePct:
+      totalRatings > 0
+        ? Math.round(((totalRatings - totalDnfs) / totalRatings) * 100)
+        : null,
+    finishedAvg:
+      finishedScores.length > 0
+        ? roundTo(getMeanOfListOfFloats(finishedScores), 2)
+        : null,
+    dnfAvg:
+      dnfScores.length > 0 ? roundTo(getMeanOfListOfFloats(dnfScores), 2) : null,
+    byBook,
+    byMember,
+  };
 }
 
 /** Maps common lowercase country names/aliases to exact world-atlas countries-110m names. */

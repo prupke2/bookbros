@@ -7,6 +7,7 @@
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
+	align-items: center;
 	gap: 48px;
 }
 
@@ -104,15 +105,23 @@
 	align-items: stretch;
 }
 
-.full-width-card {
+.full-width-card,
+.club-distribution-row {
 	width: min(90vw, 100%);
 	max-width: 1200px;
+	min-width: 0;
 }
 
 .insight-single-card {
 	width: min(90vw, 100%);
 	max-width: 720px;
 	min-width: 0;
+}
+
+.club-insight-section .scatterplot-chart-wrapper {
+	margin: 0;
+	width: min(90vw, 100%);
+	max-width: 1200px;
 }
 
 .insights-cards-grid {
@@ -129,10 +138,22 @@
 		break-inside: avoid;
 		-webkit-column-break-inside: avoid;
 
-		h4 {
+		h4,
+		.card-header-with-tooltip {
 			margin-bottom: 12px;
 		}
+
+		.card-header-with-tooltip h4 {
+			margin-bottom: 0;
+		}
 	}
+}
+
+.breakdown-subtitle {
+	font-size: 0.76rem;
+	color: rgba(255, 255, 255, 0.7);
+	text-align: center;
+	margin: -4px 0 10px;
 }
 
 .insight-card {
@@ -191,6 +212,33 @@
 	justify-content: space-between;
 	align-items: center;
 	gap: 10px;
+}
+
+.participation-badges {
+	display: inline-flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 6px;
+	flex-shrink: 0;
+}
+
+.dnf-member-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 0.74rem;
+	font-weight: bold;
+	padding: 2px 6px;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.65);
+	color: #ff9e9e;
+	border: 1px solid rgba(255, 138, 138, 0.55);
+	.tooltip svg {
+		fill: #ff9e9e;
+		width: 12px;
+		height: 12px;
+	}
 }
 
 .participation-badge {
@@ -659,6 +707,74 @@
 	color: rgba(255, 255, 255, 0.7);
 }
 
+/* Did Not Finish (DNF) Card */
+.dnf-summary-strip {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+	padding: 10px 12px;
+	border-radius: 6px;
+	background: rgba(255, 255, 255, 0.05);
+	border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.dnf-summary-item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: 3px;
+	min-width: 0;
+}
+
+.dnf-summary-label {
+	font-size: 0.72rem;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: var(--main);
+}
+
+.dnf-summary-value {
+	font-size: 1.05rem;
+	font-weight: bold;
+	color: yellow;
+}
+
+.dnf-columns {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 18px;
+	width: 100%;
+}
+
+.dnf-column {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.dnf-column-title {
+	font-size: 0.78rem;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--main);
+	font-weight: bold;
+	padding-bottom: 4px;
+	border-bottom: 1px solid rgba(107, 209, 251, 0.35);
+}
+
+.dnf-count-badge {
+	flex-shrink: 0;
+	font-size: 0.78rem;
+	font-weight: bold;
+	padding: 2px 7px;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.65);
+	color: #ff9e9e;
+	border: 1px solid rgba(255, 138, 138, 0.55);
+}
+
 /* Rating Distribution Histogram */
 .rating-dist-controls {
 	display: flex;
@@ -694,7 +810,7 @@
 	grid-template-columns: repeat(11, minmax(0, 1fr));
 	gap: 4px;
 	align-items: end;
-	height: 170px;
+	height: 185px;
 	padding: 8px 4px 2px;
 	border-bottom: 1px solid rgba(255, 255, 255, 0.25);
 	box-sizing: border-box;
@@ -734,7 +850,7 @@
 .histogram-bar-track {
 	flex: 1;
 	width: 100%;
-	max-width: 28px;
+	max-width: 54px;
 	display: flex;
 	align-items: flex-end;
 	justify-content: center;
@@ -1201,13 +1317,22 @@ li.breakdown-row {
 	}
 
 	.full-width-card,
-	.insight-single-card {
+	.insight-single-card,
+	.club-distribution-row,
+	.club-insight-section .scatterplot-chart-wrapper {
 		width: 100%;
+		margin-left: 0;
+		margin-right: 0;
 	}
 
 	.insights-cards-grid {
 		column-count: 1;
 		width: 100%;
+	}
+
+	.dnf-columns {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 14px;
 	}
 
 	.participation-metrics {

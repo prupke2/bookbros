@@ -11,12 +11,10 @@ import {
   getMostDivisiveBooks,
   getOwnPickBias,
 } from './Charts/statsUtils';
-import ScatterPlotChart from './Charts/ScatterPlotChart/ScatterPlotChart';
 import List from './Charts/List/List';
 import { Empty, Logo } from '../components/Components';
 import './Charts/UserBookList/UserBookList.scss';
 import ClubInsights from './ClubInsights/ClubInsights';
-import RatingDistributionCard from './ClubInsights/RatingDistributionCard';
 import './Club.scss';
 import type { Book, Club as ClubType, Rating } from '../types';
 import { DEFAULT_CLUB_ID } from '../constants';
@@ -100,21 +98,8 @@ const Club: React.FC<ClubProps> = ({
               <Empty object="ratings" />
             </Fragment>
           ) : (
-            <Fragment>
-              <ScatterPlotChart
-                data={transformedData}
-                mean={meanBookAverageRating}
-              />
-              <div className="club-lists-section">
-                {ratings.length > 0 && (
-                  <div className="club-distribution-row">
-                    <RatingDistributionCard
-                      ratings={ratings}
-                      memberNames={memberNames}
-                    />
-                  </div>
-                )}
-                <div className="club-lists-grid">
+            <div className="club-lists-section">
+              <div className="club-lists-grid">
                   <List
                     data={highestRatedBooks}
                     title="Highest Rated Books"
@@ -158,11 +143,16 @@ const Club: React.FC<ClubProps> = ({
                       type="bias"
                     />
                   )}
-                </div>
               </div>
-            </Fragment>
+            </div>
           )}
-          <ClubInsights books={books} ratings={ratings} />
+          <ClubInsights
+            books={books}
+            ratings={ratings}
+            memberNames={memberNames}
+            scatterData={transformedData}
+            scatterMean={meanBookAverageRating}
+          />
         </Fragment>
       )}
       {club.id === DEFAULT_CLUB_ID ? undefined : (

@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
 import { AverageRating } from '../../components/Components';
 import Tooltip from '../../Tooltip/Tooltip';
+import ScatterPlotChart from '../Charts/ScatterPlotChart/ScatterPlotChart';
 import type { ClubTrendsData, YearlyTrendItem } from '../Charts/statsUtils';
+import type { ScatterSeries } from '../Charts/utils';
 
 interface ClubTrendsChartProps {
   trends: ClubTrendsData;
+  scatterData: ScatterSeries[];
+  scatterMean: string;
 }
 
 const CHART_WIDTH = 720;
@@ -14,7 +18,11 @@ const PAD_RIGHT = 40;
 const PAD_TOP = 24;
 const PAD_BOTTOM = 34;
 
-const ClubTrendsChart: React.FC<ClubTrendsChartProps> = ({ trends }) => {
+const ClubTrendsChart: React.FC<ClubTrendsChartProps> = ({
+  trends,
+  scatterData,
+  scatterMean,
+}) => {
   const [activeYear, setActiveYear] = useState<number | null>(null);
   const { yearly, avgBooksPerYear, avgDaysBetweenPicks, bestYear, mostActiveYear } =
     trends;
@@ -93,6 +101,10 @@ const ClubTrendsChart: React.FC<ClubTrendsChartProps> = ({ trends }) => {
           )}
         </div>
       </div>
+
+      {scatterData.length > 0 && (
+        <ScatterPlotChart data={scatterData} mean={scatterMean} />
+      )}
 
       {yearly.length > 0 && (
         <div className="insight-card full-width-card trends-card">
