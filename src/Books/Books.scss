@@ -182,9 +182,10 @@ body::-webkit-scrollbar-thumb {
 	max-width: 98vw;
 	height: auto;
 	top: 120px;
-	right: calc(50vw - 200px);
+	left: 50%;
+	transform: translateX(-50%);
 	opacity: 0.15;
-	transition: width 0.2s ease-out, opacity 0.2s ease-out, right 0.2s ease-out, top 0.2s ease-out;
+	transition: width 0.2s ease-out, opacity 0.2s ease-out, top 0.2s ease-out;
 }
 
 .logo-appear {
@@ -345,8 +346,15 @@ ul.books-list {
 		list-style-type: none;
 		display: flex;
 		flex-direction: column;
+		align-items: center;
 		width: 100%;
 		mix-blend-mode: hard-light;
+	}
+	> li > section {
+		width: 100%;
+		gap: 50px;
+		padding: 0 20px;
+		box-sizing: border-box;
 	}
 	> li:nth-child(even) section {
 		flex-direction: row-reverse;
@@ -388,7 +396,7 @@ ul.books-list {
 
 .book-cover {
 	height: auto;
-	margin: 50px 50px;
+	margin: 50px 0;
 	padding: 0;
 	display: inline-flex;
 }
@@ -417,6 +425,8 @@ ul.books-list {
 .selected-by {
 	z-index: 1;
 	position: absolute;
+	top: 0;
+	left: 0;
 	background: var(--gradient2, grey);
 	color: black;
 	padding: 2px 5px;
@@ -439,6 +449,8 @@ figure {
 
 figcaption {
 	position: absolute;
+	top: 0;
+	left: 0;
 	height: 100%;
 	margin: 0 auto;
 	padding: 0;
@@ -959,7 +971,7 @@ $sw: 0*$track-h;
 
 @mixin range-input-highlight-boxes($c: white, $a: .9) {
 	box-sizing: border-box;
-	padding: none;
+	padding: 0;
 	border-radius: 25px;
 	background: currentcolor content-box;
 	color: rgba($c, $a);
@@ -1026,18 +1038,36 @@ input[type='range'] {
 
 @media screen and (max-width: 800px) { 
 	figcaption {
-		width: 60vw;
+		width: 100%;
 	}
 	section {
 		flex-direction: column;
+		align-items: center;
+	}
+	ul.books-list > li > section {
+		flex-direction: column;
+		align-items: center;
+		gap: 0;
+		padding: 0;
+		min-height: auto;
 	}
 	ul.books-list > li:nth-child(even) section {
 		flex-direction: column;
-	} 
+	}
+	.book-cover {
+		margin: 40px auto 20px;
+	}
 	.book-cover img {
 		width: 60vw;
 	}
 	.book-details-and-ratings {
-		width: 90vw;
+		width: 90%;
+		max-width: 100%;
+		margin: 20px auto 0;
+		box-sizing: border-box;
+	}
+	.form-show {
+		width: 100%;
+		max-width: 100%;
 	}
 }

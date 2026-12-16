@@ -8,6 +8,7 @@
 	flex-direction: column;
 	gap: 12px;
 	width: 100%;
+	min-width: 0;
 }
 
 .list-card-header {
@@ -16,6 +17,8 @@
 	justify-content: center;
 	gap: 8px;
 	padding: 4px 10px;
+	max-width: 100%;
+	box-sizing: border-box;
 	background: var(--gradient2);
 	border-radius: 4px;
 
@@ -26,10 +29,14 @@
 		color: black;
 		background: transparent;
 		text-align: center;
+		min-width: 0;
 	}
 
-	.tooltip svg {
-		fill: #0b2234;
+	.tooltip {
+		flex-shrink: 0;
+		svg {
+			fill: #0b2234;
+		}
 	}
 }
 
@@ -141,5 +148,11 @@ li.list-row--book {
 		.rating-number {
 			margin: 0;
 		}
+	}
+}
+
+@media screen and (max-width: 600px) {
+	.list-wrapper {
+		padding: 14px;
 	}
 }

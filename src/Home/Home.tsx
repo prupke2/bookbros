@@ -5,6 +5,7 @@ import Books from '../Books/Books';
 import BookSearch from '../BookSearch/BookSearch';
 import Loading from '../Loading/Loading';
 import Club from '../Club/Club';
+import { Logo } from '../components/Components';
 import { DEFAULT_CLUB_ID } from '../constants';
 import {
   createClub,
@@ -15,7 +16,6 @@ import {
   subscribeToClubUpdates,
 } from '../lib/clubService';
 import type { Book, Club as ClubType, Rating } from '../types';
-import { Logo } from '../components/Components';
 
 function readInitialClubId(): string {
   const urlParams = new URLSearchParams(window.location.search);
@@ -191,14 +191,7 @@ const Home: React.FC = () => {
         <>
           <Logo brand={brand} />
           <div className="empty empty-short">
-            {clubId === DEFAULT_CLUB_ID && (
-              <div>
-                This is the default demo club. You can switch to your own club by entering a different club ID below.
-              </div>
-            )}
-            {clubId !== DEFAULT_CLUB_ID && (
-              <div>Club &quot;{clubId}&quot; hasn&apos;t been created yet!</div>
-            )}
+            <div>Club &quot;{clubId}&quot; hasn&apos;t been created yet!</div>
             <form onSubmit={(e) => void handleCreateMissingClub(e)}>
               <input
                 type="text"

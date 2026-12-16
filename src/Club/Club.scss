@@ -37,8 +37,18 @@
 	background: crimson;
 }
 
+.club-page {
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	overflow-x: clip;
+}
+
 .club-lists-section {
 	width: 100%;
+	max-width: 100%;
+	min-width: 0;
 	padding: 0 16px;
 	box-sizing: border-box;
 	margin: 24px auto 0;
@@ -49,20 +59,25 @@
 }
 
 .club-average-card-row {
-	width: 90vw;
+	width: min(90vw, 100%);
 	max-width: 380px;
+	min-width: 0;
 }
 
 .club-lists-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 20px;
-	width: 90vw;
+	width: min(90vw, 100%);
 	max-width: 1200px;
+	min-width: 0;
 	align-items: stretch;
 }
 
 .club-footer-controls {
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
 	margin: 60px auto 0;
 	padding: 20px;
 	text-align: center;
@@ -70,6 +85,12 @@
 	flex-direction: column;
 	align-items: center;
 	gap: 10px;
+	p {
+		max-width: 100%;
+		overflow-wrap: anywhere;
+		margin-left: 0;
+		margin-right: 0;
+	}
 	.small-link {
 		height: auto;
 		padding: 6px 14px;
@@ -77,9 +98,13 @@
 }
 
 @media screen and (max-width: 900px) {
+	.club-lists-section {
+		padding: 0 12px;
+	}
+
 	.club-average-card-row,
 	.club-lists-grid {
-		grid-template-columns: 1fr;
-		width: 92vw;
+		grid-template-columns: minmax(0, 1fr);
+		width: 100%;
 	}
 }

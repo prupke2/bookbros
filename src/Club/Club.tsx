@@ -61,7 +61,7 @@ const Club: React.FC<ClubProps> = ({
   };
 
   return (
-    <div>
+    <div className="club-page">
       {!books.length ? (
         <Fragment>
           <Logo brand={brand} />

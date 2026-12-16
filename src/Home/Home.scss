@@ -41,7 +41,9 @@ body {
 	font-family: var(--font1);
 	margin: 0 !important;
 	padding: 0;
-	width: 100vw;
+	width: 100%;
+	max-width: 100%;
+	overflow-x: hidden;
 	color: white;
 }
 
@@ -52,6 +54,8 @@ main {
 	display: flex;
 	flex-direction: column;
 	width: 100%;
+	max-width: 100%;
+	overflow-x: clip;
 	height: 100%;
 	background: url('/books_background_tinted.png') no-repeat, 
 	linear-gradient(to right, rgba(0,0,100,.3), rgba(255,100,127,.2)), radial-gradient(closest-corner at 50% 50%, teal, black);
