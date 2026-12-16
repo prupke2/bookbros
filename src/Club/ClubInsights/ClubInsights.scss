@@ -165,6 +165,10 @@
 		text-align: center;
 	}
 
+	.metric-item--centered {
+		grid-column: 1 / -1;
+	}
+
 	.metric-label {
 		font-size: 0.72rem;
 		color: var(--linkfg);

@@ -69,7 +69,7 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
       <section className="club-insight-section">
         <div className="list-title-wrapper">
           <h3>Member Participation</h3>
-          <Tooltip content="Books picked, ratings submitted, notes written, average scores, and average publish year per member." />
+          <Tooltip content="Books picked, ratings submitted, notes written, average scores, average publish year, and percentage of picks by female authors per member." />
         </div>
 
         <div className="insight-summary-grid">
@@ -140,6 +140,12 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({ books, ratings }) => {
                     <span className="metric-label">Avg Pub Year</span>
                     <span className="metric-value">
                       {member.avgPublishYear !== null ? member.avgPublishYear : 'N/A'}
+                    </span>
+                  </div>
+                  <div className="metric-item metric-item--centered">
+                    <span className="metric-label">Female Authors</span>
+                    <span className="metric-value">
+                      {member.femaleAuthorPct !== null ? `${member.femaleAuthorPct}%` : 'N/A'}
                     </span>
                   </div>
                 </div>

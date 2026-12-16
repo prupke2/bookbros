@@ -46,6 +46,7 @@ export interface MemberParticipationStat {
   avgScoreGiven: number | null;
   avgPickScore: number | null;
   avgPublishYear: number | null;
+  femaleAuthorPct: number | null;
 }
 
 export interface MetadataBreakdownItem {
@@ -325,6 +326,16 @@ export function getMemberParticipationStats(
       ? Math.round(getMeanOfListOfFloats(pickYears))
       : null;
 
+    const pickedWithGender = entry.pickedBooks.filter(
+      (b) => normalizeAuthorGender(b.authorGender || '') !== 'Unspecified',
+    );
+    const femaleAuthorCount = pickedWithGender.filter(
+      (b) => normalizeAuthorGender(b.authorGender || '') === 'Female',
+    ).length;
+    const femaleAuthorPct = pickedWithGender.length
+      ? Math.round((femaleAuthorCount / pickedWithGender.length) * 100)
+      : null;
+
     stats.push({
       name: entry.displayName,
       booksPicked: entry.pickedBooks.length,
@@ -338,6 +349,7 @@ export function getMemberParticipationStats(
       avgScoreGiven,
       avgPickScore,
       avgPublishYear,
+      femaleAuthorPct,
     });
   }
 
