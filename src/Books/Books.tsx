@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import Book from './Book/Book';
 import { Empty, Logo } from '../components/Components';
 import { USER_NAME_STORAGE_KEY } from '../constants';
@@ -32,22 +32,44 @@ const Books: React.FC<BooksProps> = ({
 }) => {
   const [visibleCount, setVisibleCount] = useState<number>(BOOKS_PAGE_SIZE);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedPicker, setSelectedPicker] = useState<string>('');
   const [currentUserName, setCurrentUserName] = useState<string>(readStoredUserName);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const logoAppearedRef = useRef<boolean>(true);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
+  const pickerNames = useMemo(() => {
+    const namesByKey = new Map<string, string>();
+    for (const book of books) {
+      const clean = book.nominatedBy?.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (!namesByKey.has(key)) namesByKey.set(key, clean);
+    }
+    return Array.from(namesByKey.values()).sort((a, b) => a.localeCompare(b));
+  }, [books]);
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const isFiltering = normalizedQuery.length > 0;
+  const normalizedPicker = selectedPicker.trim().toLowerCase();
+  const isFiltering = normalizedQuery.length > 0 || normalizedPicker.length > 0;
 
   const filteredBooks = useMemo(() => {
-    if (!normalizedQuery) return books;
+    if (!normalizedQuery && !normalizedPicker) return books;
     return books.filter((book) => {
-      const title = (book.title ?? '').toLowerCase();
-      const author = (book.author ?? '').toLowerCase();
-      return title.includes(normalizedQuery) || author.includes(normalizedQuery);
+      if (normalizedPicker) {
+        const picker = (book.nominatedBy ?? '').trim().toLowerCase();
+        if (picker !== normalizedPicker) return false;
+      }
+      if (normalizedQuery) {
+        const title = (book.title ?? '').toLowerCase();
+        const author = (book.author ?? '').toLowerCase();
+        if (!title.includes(normalizedQuery) && !author.includes(normalizedQuery)) {
+          return false;
+        }
+      }
+      return true;
     });
-  }, [books, normalizedQuery]);
+  }, [books, normalizedQuery, normalizedPicker]);
 
   const handleUserNameChange = useCallback((nextName: string) => {
     setCurrentUserName(nextName.trim());
@@ -72,11 +94,12 @@ const Books: React.FC<BooksProps> = ({
   useEffect(() => {
     setVisibleCount(BOOKS_PAGE_SIZE);
     setSearchQuery('');
+    setSelectedPicker('');
   }, [clubId]);
 
   useEffect(() => {
     setVisibleCount(BOOKS_PAGE_SIZE);
-  }, [normalizedQuery]);
+  }, [normalizedQuery, normalizedPicker]);
 
   // Show logo when at the top and fade it when scrolled down without triggering React re-renders
   useEffect(() => {
@@ -147,6 +170,22 @@ const Books: React.FC<BooksProps> = ({
     searchInputRef.current?.focus();
   };
 
+  const handleClearAllFilters = () => {
+    setSearchQuery('');
+    setSelectedPicker('');
+  };
+
+  const emptyFilterMessage = (() => {
+    const trimmedQuery = searchQuery.trim();
+    if (selectedPicker && trimmedQuery) {
+      return `No books selected by ${selectedPicker} matching "${trimmedQuery}".`;
+    }
+    if (selectedPicker) {
+      return `No books selected by ${selectedPicker}.`;
+    }
+    return `No books matching "${trimmedQuery}".`;
+  })();
+
   return (
     <>
       <Logo brand={brand} />
@@ -155,42 +194,67 @@ const Books: React.FC<BooksProps> = ({
       ) : (
         <>
           <div className="books-filter-bar" role="search">
-            <div className="books-filter-input-wrap">
-              <Search
-                size={16}
-                strokeWidth={2.2}
-                className="books-filter-icon"
-                aria-hidden="true"
-              />
-              <input
-                ref={searchInputRef}
-                type="text"
-                className="books-filter-input"
-                value={searchQuery}
-                placeholder="Filter by title or author..."
-                aria-label="Filter books by title or author"
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape' && searchQuery) {
-                    setSearchQuery('');
-                  }
-                }}
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  className="books-filter-clear"
-                  aria-label="Clear filter"
-                  onClick={handleClearSearch}
-                >
-                  <X size={15} strokeWidth={2.2} aria-hidden="true" />
-                </button>
+            <div className="books-filter-controls">
+              <div className="books-filter-input-wrap">
+                <Search
+                  size={16}
+                  strokeWidth={2.2}
+                  className="books-filter-icon"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  className="books-filter-input"
+                  value={searchQuery}
+                  placeholder="Filter by title or author..."
+                  aria-label="Filter books by title or author"
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape' && searchQuery) {
+                      setSearchQuery('');
+                    }
+                  }}
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="books-filter-clear"
+                    aria-label="Clear filter"
+                    onClick={handleClearSearch}
+                  >
+                    <X size={15} strokeWidth={2.2} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              {pickerNames.length > 0 && (
+                <div className="books-filter-select-wrap">
+                  <select
+                    className="books-filter-select"
+                    value={selectedPicker}
+                    aria-label="Filter books by who selected them"
+                    onChange={(e) => setSelectedPicker(e.target.value)}
+                  >
+                    <option value="">Selected by: All</option>
+                    {pickerNames.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={16}
+                    strokeWidth={2.2}
+                    className="books-filter-select-icon"
+                    aria-hidden="true"
+                  />
+                </div>
               )}
             </div>
             {isFiltering && (
               <div className="books-filter-count" aria-live="polite">
                 {filteredBooks.length === 0
-                  ? `No books matching "${searchQuery.trim()}".`
+                  ? emptyFilterMessage
                   : `Showing ${filteredBooks.length} of ${books.length} ${books.length === 1 ? 'book' : 'books'}`}
               </div>
             )}
@@ -201,9 +265,9 @@ const Books: React.FC<BooksProps> = ({
               <button
                 type="button"
                 className="rounded-link small-link books-filter-reset-btn"
-                onClick={handleClearSearch}
+                onClick={handleClearAllFilters}
               >
-                Clear filter
+                {normalizedQuery && normalizedPicker ? 'Clear filters' : 'Clear filter'}
               </button>
             </div>
           ) : (
