@@ -689,7 +689,9 @@ figcaption:hover div.rating-title {
 }
 
 .average-rating {
-	display: block;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
 	height: 45px;
 	border: 2px solid transparent;
 	background: var(--main);
@@ -698,6 +700,11 @@ figcaption:hover div.rating-title {
 	width: 260px;
 	float: left;
 	clear: both;
+	.average-rating-text,
+	.average-rating-number {
+		float: none;
+		margin: 0;
+	}
 }
 
 .wide-rating {
