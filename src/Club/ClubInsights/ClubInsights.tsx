@@ -85,8 +85,6 @@ const BreakdownCard: React.FC<{
   subtitle?: string;
   emptyMessage?: string;
 }> = ({ title, items, tooltip, subtitle, emptyMessage }) => {
-  const maxCount = Math.max(1, ...items.map((item) => item.count));
-
   return (
     <div className="insight-card">
       {tooltip ? (
@@ -116,7 +114,9 @@ const BreakdownCard: React.FC<{
               <div className="progress-track">
                 <div
                   className="progress-fill"
-                  style={{ width: `${Math.max(4, Math.round((item.count / maxCount) * 100))}%` }}
+                  style={{
+                    width: `${Math.min(100, Math.max(item.count > 0 ? 1 : 0, item.pct))}%`,
+                  }}
                 />
               </div>
             </li>
@@ -259,7 +259,9 @@ const ClubInsights: React.FC<ClubInsightsProps> = ({
                 <div className="progress-track">
                   <div
                     className="progress-fill"
-                    style={{ width: `${Math.max(3, member.participationPct)}%` }}
+                    style={{
+                      width: `${Math.min(100, Math.max(0, member.participationPct))}%`,
+                    }}
                   />
                 </div>
 
