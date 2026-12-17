@@ -434,22 +434,45 @@ export async function updateBookTags(
 export async function saveBookRating(params: {
   clubId: string;
   bookId: string;
+  ratingId?: string;
   memberName: string;
   score: number;
   feedback: string;
   didNotFinish?: boolean;
   existingBookRatings: Rating[];
 }): Promise<void> {
-  const { clubId, bookId, memberName, score, feedback, didNotFinish = false, existingBookRatings } = params;
+  const {
+    clubId,
+    bookId,
+    ratingId: explicitRatingId,
+    memberName,
+    score,
+    feedback,
+    didNotFinish = false,
+    existingBookRatings,
+  } = params;
   const cleanName = memberName.trim().slice(0, 80);
   if (!cleanName) {
     throw new Error('Please choose or enter your member name first.');
   }
 
+  const normalizedName = cleanName.toLowerCase();
+  const matchedExisting =
+    (explicitRatingId
+      ? existingBookRatings.find((r) => r.id === explicitRatingId)
+      : undefined) ??
+    existingBookRatings.find(
+      (r) => Boolean(r.id) && r.memberName.trim().toLowerCase() === normalizedName,
+    );
+  const displayName = (matchedExisting?.memberName || cleanName).trim().slice(0, 80);
+
   const normalizedScore = Math.round(Math.min(10, Math.max(0, score)) * 2) / 2;
   const cleanFeedback = feedback.trim().slice(0, 1000);
   const cleanDidNotFinish = Boolean(didNotFinish);
-  const ratingId = makeRatingDocId(bookId, cleanName);
+  const ratingId =
+    explicitRatingId?.trim() ||
+    matchedExisting?.id ||
+    makeRatingDocId(bookId, cleanName);
   const ratingRef = doc(db, 'clubs', clubId, 'ratings', ratingId);
   const bookRef = doc(db, 'clubs', clubId, 'books', bookId);
   const path = `clubs/${clubId}/ratings/${ratingId}`;
@@ -469,7 +492,7 @@ export async function saveBookRating(params: {
       batch.set(ratingRef, {
         clubId,
         bookId,
-        memberName: cleanName,
+        memberName: displayName,
         score: normalizedScore,
         feedback: cleanFeedback,
         didNotFinish: cleanDidNotFinish,
@@ -487,8 +510,8 @@ export async function saveBookRating(params: {
         feedback: r.feedback.slice(0, 1000),
       });
     }
-    mergedMap.set(cleanName.toLowerCase(), {
-      memberName: cleanName,
+    mergedMap.set(displayName.toLowerCase(), {
+      memberName: displayName,
       score: normalizedScore,
       feedback: cleanFeedback,
     });

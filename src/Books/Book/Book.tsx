@@ -10,6 +10,8 @@ interface BookProps {
   book: BookType;
   ratings: Rating[];
   clubId: string;
+  currentUserName: string;
+  onUserNameChange: (name: string) => void;
   isFirst?: boolean;
   setRefreshBooks: (refresh: boolean) => void;
 }
@@ -18,6 +20,8 @@ const Book: React.FC<BookProps> = ({
   book,
   ratings,
   clubId,
+  currentUserName,
+  onUserNameChange,
   isFirst = false,
   setRefreshBooks,
 }) => {
@@ -51,6 +55,20 @@ const Book: React.FC<BookProps> = ({
       setImgSrc(coverUrl);
     } else if (imgSrc !== '/blank_book.svg') {
       setImgSrc('/blank_book.svg');
+    }
+  };
+
+  const handleRatingUpdated = (
+    ratingId: string,
+    updates: Pick<Rating, 'score' | 'feedback' | 'didNotFinish'>,
+  ) => {
+    const next = bookRatings.map((r) =>
+      r.id === ratingId ? { ...r, ...updates } : r,
+    );
+    setBookRatings(next);
+    if (next.length > 0) {
+      const avg = next.reduce((acc, r) => acc + r.score, 0) / next.length;
+      setAverageRatingState(avg);
     }
   };
 
@@ -95,6 +113,8 @@ const Book: React.FC<BookProps> = ({
               open={ratingFormOpen}
               setRatingFormOpen={setRatingFormOpen}
               bookRatings={bookRatings}
+              currentUserName={currentUserName}
+              onUserNameChange={onUserNameChange}
               setAverageRatingState={setAverageRatingState}
               setRefreshBooks={setRefreshBooks}
             />
@@ -105,8 +125,12 @@ const Book: React.FC<BookProps> = ({
         <BookTitleAndAuthor title={title} author={author} />
         <BookMetadata book={book} clubId={clubId} />
         <Ratings
+          clubId={clubId}
+          bookId={id}
           averageRatingState={averageRatingState}
           bookRatings={bookRatings}
+          currentUserName={currentUserName}
+          onRatingUpdated={handleRatingUpdated}
         />
       </div>
     </section>

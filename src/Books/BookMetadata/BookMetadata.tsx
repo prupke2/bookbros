@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { Pencil } from 'lucide-react';
+import Tooltip from '../../Tooltip/Tooltip';
 import { updateBookTags } from '../../lib/clubService';
 import type { Book, BookPickType } from '../../types';
 
@@ -142,6 +144,19 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
       >
           {!isEditing ? (
             <>
+              <div className="metadata-panel-header">
+                <Tooltip content="Edit metadata" compact interactive>
+                  <button
+                    type="button"
+                    className="metadata-edit-icon-btn"
+                    onClick={handleOpenEdit}
+                    aria-label="Edit book metadata"
+                  >
+                    <Pencil size={13} strokeWidth={2.2} aria-hidden="true" />
+                    Edit
+                  </button>
+                </Tooltip>
+              </div>
               <div className="book-metadata-rows">
                 <div className="book-metadata-row">
                   <span className="metadata-key">Genre</span>
@@ -191,15 +206,6 @@ const BookMetadata: React.FC<BookMetadataProps> = ({ book, clubId }) => {
                   <span className="metadata-key">Awards</span>
                   <span className="metadata-val">{book.awards || '—'}</span>
                 </div>
-              </div>
-              <div className="metadata-panel-actions">
-                <button
-                  type="button"
-                  className="rounded-link small-link add-metadata-btn"
-                  onClick={handleOpenEdit}
-                >
-                  Edit
-                </button>
               </div>
             </>
           ) : (

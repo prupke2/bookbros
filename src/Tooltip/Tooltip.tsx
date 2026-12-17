@@ -6,6 +6,10 @@ import './Tooltip.scss';
 interface TooltipProps {
   content: string;
   emoji?: string;
+  children?: React.ReactNode;
+  compact?: boolean;
+  interactive?: boolean;
+  quoted?: boolean;
 }
 
 const VIEWPORT_PADDING = 10;
@@ -29,7 +33,14 @@ const QuestionMarkIcon: React.FC = () => (
   </svg>
 );
 
-const Tooltip: React.FC<TooltipProps> = ({ content, emoji }) => {
+const Tooltip: React.FC<TooltipProps> = ({
+  content,
+  emoji,
+  children,
+  compact = false,
+  interactive = false,
+  quoted = false,
+}) => {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLSpanElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
@@ -115,8 +126,8 @@ const Tooltip: React.FC<TooltipProps> = ({ content, emoji }) => {
   return (
     <span
       ref={triggerRef}
-      className="tooltip"
-      tabIndex={0}
+      className={`tooltip${children ? ' tooltip--custom' : ''}${interactive ? ' tooltip--interactive' : ''}`}
+      tabIndex={interactive ? undefined : 0}
       onPointerDown={(event) => {
         lastPointerTypeRef.current = event.pointerType;
       }}
@@ -131,19 +142,26 @@ const Tooltip: React.FC<TooltipProps> = ({ content, emoji }) => {
         }
       }}
       onClick={(event) => {
+        if (interactive) {
+          setOpen(false);
+          return;
+        }
         if (lastPointerTypeRef.current !== 'mouse') {
           event.stopPropagation();
           setOpen((prev) => !prev);
         }
       }}
       onFocus={(event) => {
-        if (event.currentTarget.matches(':focus-visible')) {
+        const target = event.target as HTMLElement | null;
+        if (target?.matches?.(':focus-visible')) {
           setOpen(true);
         }
       }}
       onBlur={() => setOpen(false)}
     >
-      {!emoji ? (
+      {children ? (
+        children
+      ) : !emoji ? (
         <QuestionMarkIcon />
       ) : (
         <Emoji emoji={emoji} ariaLabel="tooltip icon" classes="tooltip-icon" />
@@ -153,13 +171,25 @@ const Tooltip: React.FC<TooltipProps> = ({ content, emoji }) => {
         createPortal(
           <div
             ref={tooltipRef}
-            className="tooltip-content"
+            className={`tooltip-content${compact ? ' tooltip-content--compact' : ''}${quoted ? ' tooltip-content--quoted' : ''}`}
             role="tooltip"
             aria-label="tooltip content"
             data-placement="bottom"
           >
             <div className="tooltip-arrow" aria-hidden="true" />
-            {content}
+            {quoted ? (
+              <>
+                <span className="tooltip-quote-mark tooltip-quote-mark--open" aria-hidden="true">
+                  &ldquo;
+                </span>
+                {content}
+                <span className="tooltip-quote-mark tooltip-quote-mark--close" aria-hidden="true">
+                  &rdquo;
+                </span>
+              </>
+            ) : (
+              content
+            )}
           </div>,
           document.body,
         )}

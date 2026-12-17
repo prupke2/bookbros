@@ -76,6 +76,12 @@
 .ratings li {
 	text-align: center;
 	mix-blend-mode: unset;
+	&.rating--editing {
+		width: 100%;
+		max-width: 340px;
+		margin: 10px 0;
+		box-sizing: border-box;
+	}
 }
 
 .rating {
@@ -96,6 +102,113 @@
 		color: #ff9e9e;
 		border: 1px solid rgba(255, 138, 138, 0.55);
 		vertical-align: middle;
+	}
+	.edit-rating-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		margin: 0 4px 0 0;
+		padding: 3px;
+		background: transparent;
+		border: none;
+		border-radius: 4px;
+		color: var(--main);
+		line-height: 1;
+		vertical-align: middle;
+		cursor: pointer;
+		opacity: 0.78;
+		transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+		&:hover,
+		&:focus-visible {
+			opacity: 1;
+			background: rgba(107, 209, 251, 0.22);
+			color: white;
+		}
+		&:focus-visible {
+			outline: 1.5px solid var(--main);
+			outline-offset: 1px;
+		}
+		svg {
+			display: block;
+		}
+	}
+	.inline-rating-editor {
+		width: 100%;
+		padding: 10px 14px;
+		box-sizing: border-box;
+		border: 1px solid rgba(107, 209, 251, 0.5);
+		border-radius: 8px;
+		background: rgba(0, 0, 0, 0.58);
+		font-size: 0.85rem;
+		text-align: left;
+	}
+	.inline-rating-form {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		flex-wrap: nowrap;
+		gap: 8px;
+		width: 100%;
+		input[type='range'] {
+			width: 100%;
+			max-width: 100%;
+			margin: 2px 0;
+		}
+		textarea {
+			width: 100%;
+			max-width: none;
+			box-sizing: border-box;
+			height: 68px;
+			min-height: 56px;
+			max-height: 160px;
+			padding: 6px 8px;
+			font-size: 0.85rem;
+			font-family: var(--font1);
+			border-radius: 4px;
+			border: 1px solid rgba(107, 209, 251, 0.5);
+			color: black;
+			background: var(--gradient-light);
+		}
+	}
+	.inline-rating-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+	.inline-rating-name {
+		font-family: var(--font2);
+		font-size: 1.1rem;
+		color: var(--linkfg);
+		overflow-wrap: anywhere;
+	}
+	.inline-rating-score {
+		margin: 0;
+		font-size: 0.95rem;
+		min-width: 48px;
+		flex-shrink: 0;
+	}
+	.inline-rating-dnf {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		align-self: flex-start;
+		color: white;
+		font-family: var(--font1);
+		font-size: 0.82rem;
+		cursor: pointer;
+		user-select: none;
+		input[type='checkbox'] {
+			width: 15px;
+			height: 15px;
+			min-width: 15px;
+			max-width: 15px;
+			padding: 0;
+			margin: 0;
+			border-radius: 3px;
+			accent-color: var(--main);
+			cursor: pointer;
+		}
 	}
 	.center {
 		text-align: center;

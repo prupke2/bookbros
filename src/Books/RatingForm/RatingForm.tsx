@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import CloseModalButton from '../../Modal/CloseModalButton';
 import { truncateString } from '../../utils';
-import { MAX_NOTE_LENGTH, MAX_USER_LENGTH } from '../../constants';
+import {
+  MAX_NOTE_LENGTH,
+  MAX_USER_LENGTH,
+  USER_NAME_STORAGE_KEY,
+} from '../../constants';
 import { saveBookRating } from '../../lib/clubService';
 import type { Book, Rating } from '../../types';
 
@@ -11,6 +15,8 @@ interface RatingFormProps {
   open: boolean;
   setRatingFormOpen: (open: boolean) => void;
   bookRatings: Rating[];
+  currentUserName: string;
+  onUserNameChange: (name: string) => void;
   setAverageRatingState: (avg: number) => void;
   setRefreshBooks: (refresh: boolean) => void;
 }
@@ -21,16 +27,23 @@ const RatingForm: React.FC<RatingFormProps> = ({
   open,
   setRatingFormOpen,
   bookRatings,
+  currentUserName,
+  onUserNameChange,
   setAverageRatingState,
   setRefreshBooks,
 }) => {
   const [currentRating, setCurrentRating] = useState<number | '?'>('?');
-  const usernameLocalStorage = localStorage.getItem('bookbros_user_name') ?? '';
-  const [username, setUsername] = useState<string>(usernameLocalStorage);
+  const [username, setUsername] = useState<string>(currentUserName);
   const [notes, setNotes] = useState<string>('');
   const [didNotFinish, setDidNotFinish] = useState<boolean>(false);
   const [saveButtonValue, setSaveButtonValue] = useState<string>('Save');
   const [saving, setSaving] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (open) {
+      setUsername(currentUserName);
+    }
+  }, [open, currentUserName]);
 
   const noRating = currentRating === '?';
   const noUsernameError = !username.trim() ? 'Enter your name.' : '';
@@ -50,8 +63,13 @@ const RatingForm: React.FC<RatingFormProps> = ({
     setSaveButtonValue('.');
     try {
       const cleanName = truncateString(username.trim(), MAX_USER_LENGTH);
-      if (cleanName !== usernameLocalStorage) {
-        localStorage.setItem('bookbros_user_name', cleanName);
+      if (cleanName !== currentUserName) {
+        try {
+          localStorage.setItem(USER_NAME_STORAGE_KEY, cleanName);
+        } catch {
+          // ignore storage errors
+        }
+        onUserNameChange(cleanName);
       }
 
       setSaveButtonValue('..');

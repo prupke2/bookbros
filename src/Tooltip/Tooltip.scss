@@ -7,6 +7,14 @@
     background: transparent;
     vertical-align: middle;
 
+    &.tooltip--custom {
+        padding: 0;
+    }
+
+    &.tooltip--interactive {
+        cursor: pointer;
+    }
+
     .tooltip-icon {
         background: transparent;
         padding: 0;
@@ -24,6 +32,35 @@
     border-radius: 4px;
     width: 220px;
     max-width: calc(100vw - 20px);
+    &.tooltip-content--compact {
+        width: max-content;
+        max-width: min(220px, calc(100vw - 20px));
+    }
+    &.tooltip-content--quoted {
+        width: max-content;
+        max-width: min(250px, calc(100vw - 20px));
+        padding: 11px 14px;
+        font-style: italic;
+        overflow-wrap: break-word;
+        border: 1px solid rgba(107, 209, 251, 0.35);
+    }
+    .tooltip-quote-mark {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 1.9em;
+        font-style: normal;
+        font-weight: bold;
+        line-height: 0;
+        vertical-align: -0.32em;
+        color: var(--main);
+        background: transparent;
+        padding: 0;
+    }
+    .tooltip-quote-mark--open {
+        margin-right: 3px;
+    }
+    .tooltip-quote-mark--close {
+        margin-left: 2px;
+    }
     font-family: var(--font1);
     font-size: 0.8rem;
     font-weight: normal;

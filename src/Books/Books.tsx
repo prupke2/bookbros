@@ -1,9 +1,18 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Book from './Book/Book';
 import { Empty, Logo } from '../components/Components';
+import { USER_NAME_STORAGE_KEY } from '../constants';
 import type { Book as BookType, Rating } from '../types';
 
 const BOOKS_PAGE_SIZE = 10;
+
+function readStoredUserName(): string {
+  try {
+    return localStorage.getItem(USER_NAME_STORAGE_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
 
 interface BooksProps {
   brand: string;
@@ -21,8 +30,29 @@ const Books: React.FC<BooksProps> = ({
   setRefreshBooks,
 }) => {
   const [visibleCount, setVisibleCount] = useState<number>(BOOKS_PAGE_SIZE);
+  const [currentUserName, setCurrentUserName] = useState<string>(readStoredUserName);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const logoAppearedRef = useRef<boolean>(true);
+
+  const handleUserNameChange = useCallback((nextName: string) => {
+    setCurrentUserName(nextName.trim());
+  }, []);
+
+  useEffect(() => {
+    const syncOnStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== USER_NAME_STORAGE_KEY) return;
+      setCurrentUserName(readStoredUserName());
+    };
+    const syncOnFocus = () => {
+      setCurrentUserName(readStoredUserName());
+    };
+    window.addEventListener('storage', syncOnStorage);
+    window.addEventListener('focus', syncOnFocus);
+    return () => {
+      window.removeEventListener('storage', syncOnStorage);
+      window.removeEventListener('focus', syncOnFocus);
+    };
+  }, []);
 
   useEffect(() => {
     setVisibleCount(BOOKS_PAGE_SIZE);
@@ -122,6 +152,8 @@ const Books: React.FC<BooksProps> = ({
                     book={book}
                     ratings={bookRatings}
                     clubId={clubId}
+                    currentUserName={currentUserName}
+                    onUserNameChange={handleUserNameChange}
                     isFirst={index === 0}
                     setRefreshBooks={setRefreshBooks}
                   />
